@@ -1,1 +1,2927 @@
+% !TeX program = pdflatex
+% Compile with pdfLaTeX twice or use latexmk -pdf.
+% The bibliography and the TikZ figures are embedded in this source.
+% AMS layout adapted from the December 2026 edition of Arithmetic tensor geometry.
+\documentclass[11pt]{amsart}
+\usepackage[letterpaper,textwidth=6.25in,textheight=8.85in,centering,headsep=16pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{float,amsthm,mathrsfs,bm,booktabs,array}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usepackage[depth=3]{bookmark}
+\hypersetup{pdftitle={Boolean tensor geometry},
+  pdfauthor={Yongfeng Zhang},
+  pdfsubject={Entropy, exact local conversion, and decomposable circuits for 3-SAT},
+  pdfkeywords={Boolean semiring, graph entropy, tensor restriction, fractional covers,
+    induced matchings, metric geometry, decomposable circuits, 3-SAT}}
 
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{plain}
+\numberwithin{equation}{section}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=5000
+\widowpenalty=5000
+\displaywidowpenalty=5000
+\raggedbottom
+
+\title[Boolean tensor geometry]{\large Boolean tensor geometry}
+\author{Yongfeng Zhang}
+\date{December 18, 2026}
+\keywords{Boolean semiring, graph entropy, tensor restriction, fractional covers,
+  induced matchings, metric geometry, decomposable circuits, 3-SAT}
+
+% Keep the date on the line immediately below the byline.
+\makeatletter
+\let\btg@title\@settitle
+\renewcommand{\@settitle}{\global\topskip=18pt\relax\btg@title}
+\g@addto@macro\@maketitle{\vskip-10pt}
+\let\btg@edition\@date
+\let\@date\@empty
+\renewcommand{\@setauthors}{%
+  \begingroup
+  \centering\large\authors\par
+  \vskip4pt\normalfont\normalsize\btg@edition\par
+  \endgroup}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}%
+  \z@{.5\baselineskip \@plus .25\baselineskip \@minus .15\baselineskip}%
+  {-.5em}{\normalfont\bfseries\boldmath}}
+\makeatother
+
+% The same ink color is used for highlights in all diagrams.
+\definecolor{ink}{RGB}{24,65,99}
+\colorlet{sage}{ink}
+\colorlet{tint}{ink!8}
+\colorlet{mid}{black!85}
+\colorlet{clay}{black}
+\colorlet{line}{black!50}
+\colorlet{mist}{black!6}
+\newcommand{\B}{\mathbb B}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\N}{\mathbb N}
+\newcommand{\HH}{\mathrm H}
+\newcommand{\MI}{\mathrm I}
+\newcommand{\TC}{\mathrm{TC}}
+\newcommand{\Pset}{\mathcal P}
+\newcommand{\Cset}{\mathcal C}
+\newcommand{\Fset}{\mathcal F}
+\newcommand{\Wset}{\mathcal W}
+\newcommand{\Aset}{\mathcal A}
+\newcommand{\Kset}{\mathcal K}
+\newcommand{\Sp}{\mathfrak X}
+\newcommand{\id}{\mathbf 1}
+\newcommand{\disc}{\star}
+\newcommand{\del}{\delta}
+\newcommand{\PhiL}{\Phi_\lambda}
+\newcommand{\Loc}{\preceq}
+\newcommand{\powers}[2]{#1^{\otimes #2}}
+\newcommand{\price}{\mathcal P_w}
+\newcommand{\Prob}{\mathsf{Prob}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\den}{\operatorname{DNNF}}
+\newcommand{\FF}{\mathbb F}
+\newcommand{\ML}{\operatorname{ML}}
+\newcommand{\HC}{\mathrm{HC}}
+\newcommand{\prj}{\operatorname{pr}}
+\newcommand{\xor}{\mathbin{\oplus}}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+
+\begin{document}
+\begin{abstract}
+We study the cost of sharing a label among finitely many sites. A wire carries a
+symbol visible at its endpoints. Each site tests its proposed output against the
+incident symbols. The outputs form an entry of a Boolean tensor if some assignment
+to the wires passes all the tests.
+
+For one common label, we prove that the asymptotic cost per bit is the minimum
+cost of assigning capacities to the wires so that every cut has capacity at least
+one. For the complete graph on points in the plane, with cost per bit equal to
+Euclidean distance, the minimum is half the perimeter of the convex hull exactly
+when all the points lie on its boundary.
+
+Our lower bounds measure how much information a Cartesian box reveals about a
+random entry it contains. We obtain spectral points, a formula for the cost of
+covering tensor powers and a bound on the effect of missing and extra entries. For
+several labels we construct examples in which every partition bound permits unit
+rate, yet the optimal rate tends to zero. Conditional entropies on a tree give the
+exact rate.
+
+For affine binary relations we obtain exact cover sizes. We apply the formula to
+3-SAT with $m$ clauses encoded in $N=\Theta(m\log m)$ bits. The minimum size of a
+decomposable negation normal form is $2^{\Theta(m)}$ for satisfiability and
+$2^{\Theta(N)}$ for unsatisfiability.
+\end{abstract}
+
+\makeatletter
+\begingroup
+  \let\uppercasenonmath\@gobble
+  \maketitle
+  \markboth{\shorttitle}{\shorttitle}
+\endgroup
+\makeatother
+
+\section{Introduction}\label{sec:intro}
+
+Write an $n$-bit string at each vertex of a unit equilateral triangle. How much
+wire capacity is needed to test whether the three strings agree?
+
+Place a wire on each side. Its two endpoints see the same symbol. At each vertex
+we may test any relation between the string there and the two incident symbols. We
+accept the three strings if some choice of wire symbols passes all three tests.
+
+Two wires of $n$ bits each suffice. Choose two sides. At either end of each chosen
+side, require the wire symbol to equal the string at that vertex. Conversely, the
+wires incident to any one vertex must together carry at least $n$ bits. Otherwise
+two different common strings would admit accepting assignments that agree on those
+wires. Substituting the second string at that vertex alone would then preserve
+acceptance, a contradiction. Adding the three capacity inequalities counts each
+wire twice and gives the lower bound $3n/2$.
+
+We show that $3n/2+O(\sqrt n)$ bits suffice. Now place a fourth site at the
+centroid and require it to hold the same string. Allow a wire between any two
+sites and charge each bit the length of its wire. The convex hull is unchanged,
+yet the minimum cost rises to $(1+1/\sqrt3)n+O(\sqrt n)$ (Figure~\ref{fig:2}). We
+determine when half the perimeter gives the optimal cost per bit.
+
+\subsection{Sharing a label by local tests}
+The set of tuples accepted by local tests is a Boolean tensor. The wire symbols
+are existentially quantified. We charge for the wire alphabets and allow the local
+tests to have arbitrary complexity.
+
+In Euclidean and arithmetic tensor geometry \cite{ETG,ATG}, a shared index occurs
+in several tensor factors, and a restriction applies a linear map at each site.
+Over the Boolean semiring $\B=(\{0,1\},\lor,\land)$ a sum records whether a
+witness exists. Repeated witnesses give the same value. This changes both the
+meaning of approximation and the constructions available for exact restriction. In
+the arithmetic setting the two errors in \cite[Theorem~1.1]{ATG} are controlled by
+a norm and a divisibility condition. Here we count the true entries lost and the
+false entries introduced.
+
+Write $D_I(d)$ for a label with $d$ possible values shared by the sites in $I$. We
+use binary logarithms unless we write $\ln$. A wire joins two sites and has
+capacity $\log d$. Let $\Delta(I)$ be half the perimeter of the convex hull of $I$
+in the plane, with the length of a segment for a collinear set and zero for one
+point. In higher dimensions we use the mean width normalized to give the length of
+a segment.
+
+Place the sites $V$ in Euclidean space, charging each wire its length times
+its capacity. Suppose a union of $R$ local images of wire products approximates
+a product of labels $D_{I_j}(d_j)$. Let $B$ bound the cost of each wire product. Write $p$ for the fraction of target entries retained
+and $s$ for the fraction of accepted entries that belong to the target. For
+$ps>0$ and $\Delta(V)>0$, Theorems~\ref{thm:crofton} and~\ref{thm:robust} give
+\[
+ B+\Delta(V)\log\frac{R}{ps}\ \ge\ \sum_j\Delta(I_j)\log d_j .
+\]
+For $\Delta(V)=0$ both geometric terms vanish. For a single exact image
+the right side is a lower bound on the cost. The
+triangle attains this bound to leading order. The example with the centroid shows
+why one must also optimize over cuts.
+
+\subsection{One label and several labels}
+Consider first a common label on the vertices of a connected graph. Assign a
+nonnegative capacity to each edge. Require the capacities across each nontrivial
+cut to sum to at least one. We prove that the minimum cost of such an assignment
+is the asymptotic cost per common bit (Theorem~\ref{thm:capacity}). The upper
+bound uses the integer orthogonal representation of Vrana and Christandl
+\cite{VC}. By selecting words locally in a tensor power we obtain an exact Boolean
+restriction.
+
+For a finite metric space, allow all pairs as edges and charge each bit the
+distance between its endpoints. The minimum is also the greatest length of a tree
+spanned by the images of the sites under a map that does not increase distances
+(Theorem~\ref{thm:metric}). For at least three sites it is half the value of the
+Held--Karp subtour relaxation. In the Euclidean plane it equals $\Delta(V)$
+precisely when every site belongs to the boundary of the convex hull
+(Theorem~\ref{thm:boundary}).
+
+For several labels one must also account for which sites need the same
+information. Even the prices of all pairs leave some freedom in the price of a
+larger set. On three sites, for example, two rescaled logarithmic prices can agree
+on every pair and give the triple prices $1$ and $3/2$ (Remark~\ref{rem:rescale}).
+Appendix~\ref{app:four} characterizes the pair prices of normalized spectral
+points on four sites.
+
+\subsection{What a partition measures}
+Let $\pi$ be a partition of the sites into at least two blocks. A $\pi$-box in a
+relation $T$ is a Cartesian product contained in $T$, with one factor for each
+block. If a shared label occurs in two blocks, its value must be constant
+throughout the box. Otherwise, choosing the two factors independently would give
+conflicting values for that label.
+
+For a random entry $X$ of $T$ with law $\mu$, let $h_\pi(T,\mu)$ be the least
+mutual information between $X$ and a random $\pi$-box containing it. Given a
+distribution $\lambda$ on partitions, put
+\[
+ H_\lambda(T)=\max_\mu\sum_\pi\lambda_\pi h_\pi(T,\mu).
+\]
+The choice of the box may depend on the partition. The law of $X$ is the same for
+all partitions. We prove that $2^{H_\lambda}$ is additive under direct sum,
+multiplicative under tensor product and monotone under local images. We give dual
+formulas for this quantity and recover it from the cost of covering tensor powers
+by boxes of different partitions (Theorems~\ref{thm:spectral}, \ref{thm:dual}
+and~\ref{thm:rate}).
+
+How much do these tests tell us about conversion rates? On $q+2$ sites, for each
+$q\ge2$, we construct a source and a target for which every partition assigns at
+least as much to the source as to the target. Yet the largest asymptotic number of
+output copies per input copy is $q/(2q-1)$. Iterating the binary construction to
+height $h$ gives rate $1/(1+h/2)$. Conditional entropies on a rooted tree measure
+the information that must be available in several subtrees at once
+(Theorems~\ref{thm:tc} and~\ref{thm:gap}).
+
+\subsection{Cuts of a 3-SAT input}
+An AND gate whose two inputs use disjoint sets of variables accepts a Cartesian
+product. In this application each site holds one bit of a formula description. An
+assignment to the variables named in the formula is a witness for satisfiability.
+The circuit receives only the description.
+
+Let $f_m$ decide satisfiability of $m$ ternary clauses in the encoding of
+Section~\ref{sec:sat}, and let $N$ be its input length. Write $\den(f)$ for the
+minimum size of a decomposable negation normal form (DNNF) computing $f$. In such
+a circuit each AND gate has children that use disjoint sets of input bits. We
+prove
+\[
+ \log\den(f_m)=\Theta(N/\log N),\qquad
+ \log\den(1-f_m)=\Theta(N).
+\]
+To see why the exponents differ, consider two ways of fixing bits of the formula
+description. For satisfiability, varying literal signs gives a system of parity
+equations on $\Theta(m)$ bits. For unsatisfiability, varying parts of the variable
+names gives a system of shared labels on $\Theta(m\log m)$ bits.
+
+In both restrictions the accepted strings form a linear space. For an affine space
+we determine the exact number of rectangles needed for a cover, even when each
+rectangle may choose its own cut from a prescribed family
+(Theorem~\ref{thm:coset}). Applying this formula to balanced cuts gives the bounds
+in Theorem~\ref{thm:sat}. We then examine how a circuit can avoid such a cover by
+reusing inputs (Theorems~\ref{thm:onegate} and~\ref{thm:overlap}).
+
+\subsection{Relation to earlier work}
+We use Strassen's theory of asymptotic spectra \cite{Strassen,Zuiddam,WZ}. The
+common law in $H_\lambda$ is related to Vrana's probabilistic refinement of graph
+spectral points \cite{Vrana}. For a single cut, $h_\pi$ is K\"orner's graph
+entropy \cite{Korner,AO,CKLMS} on the graph of incompatible true entries, known in
+matrix theory as the rectangle graph \cite{FP}. In this case the covering exponent
+specializes to the fractional-cover characterization of amortized nondeterministic
+communication complexity \cite{KKN}. Fractional covers also occur in the spectrum
+of nonnegative matrices \cite{CLT}.
+
+The geometric arguments use the representation of mean width by cut diversities
+\cite{BT} and a special case of the network design relaxations of Goemans and
+Bertsimas \cite{GB}. The circuit arguments use balanced rectangle covers \cite{DM}
+and the connectivity function of a linear code \cite{Kashyap}. The balanced
+products lemma of \cite[Lemma~E.4]{Claude} suggests a comparison with arithmetic
+circuits. The bounds for decomposable negation normal forms are unconditional. The
+transfer in Section~\ref{sec:formal} concerns XOR/AND circuits with disjoint
+inputs at each product and assumes a lower bound for the formal Hamiltonian cycle
+polynomial.
+
+\paragraph{Organization.}
+Sections~\ref{sec:algebra}--\ref{sec:rates} develop local conversion and box
+entropy. Sections~\ref{sec:geometry}--\ref{sec:planar} treat approximation and the
+cost of one common label. Sections~\ref{sec:limits} and~\ref{sec:hier} study
+simultaneous demands. Sections~\ref{sec:circuits}--\ref{sec:formal} apply the
+theory to circuits. Section~\ref{sec:outlook} gives open problems.
+
+
+\section{Finite relations and local conversion}\label{sec:algebra}
+Let $V$ be a finite set of labeled sites, with $|V|\ge2$. Give each site $v$ a
+finite alphabet $A_v$. A Boolean tensor on $V$ is a relation
+$T\subseteq\prod_{v\in V}A_v$. We identify a Boolean array with its support, so
+the entries of $T$ are the tuples at which the array takes the value one.
+
+In forming the semiring we discard unused symbols and allow independent
+relabelings of the alphabets, keeping the sites fixed. For unions and
+approximation we retain the ambient alphabets and the names of their symbols.
+
+\begin{definition}[Local image]
+At each site choose a relation $L_v\subseteq A_v\times B_v$ and write
+$L_v(a)=\{b:(a,b)\in L_v\}$. We write $S\Loc T$ if some such choice gives
+\begin{equation}\label{eq:local}
+ S=L(T):=\bigcup_{x\in T}\prod_{v\in V}L_v(x_v).
+\end{equation}
+We require equality with the entire image. The local relations may discard
+symbols, but in general they cannot discard arbitrary tuples.
+\end{definition}
+
+Indeed, $y\in L(T)$ if and only if
+$\bigvee_x(\id_T(x)\land\bigwedge_v\id_{L_v}(x_v,y_v))=1$. Thus \eqref{eq:local}
+applies a linear map over the Boolean semiring to each factor. This allows partial
+functions and local tests. Composing two such maps amounts to composing their
+relations at each site.
+
+\begin{definition}[Tensor product and direct sum]
+The tensor product $T\otimes U$ consists of the tuples $((x_v,y_v))_v$ with
+$x\in T$ and $y\in U$. In the direct sum $T\oplus U$, each site reads the same
+tag, 0 for a tuple of $T$ and 1 for a tuple of $U$. The empty relation is the zero
+and a relation consisting of one tuple is the unit.
+\end{definition}
+
+These operations give a commutative semiring. For example, the tag in
+$T\otimes(U\oplus S)$ identifies the summand of $(T\otimes U)\oplus(T\otimes S)$
+at every site. The preorder $\Loc$ respects both operations.
+
+A direct sum keeps the tag. In a union the summands need only have a common output
+alphabet at each site. The two operations are related by
+\begin{equation}\label{eq:union}
+ S\Loc\bigoplus_{j=1}^R T_j
+ \quad\Longleftrightarrow\quad S=\bigcup_{j=1}^R S_j,\quad S_j\Loc T_j ,
+\end{equation}
+where the right side asserts the existence of the $S_j$. Indeed, restricting the
+local maps to tag $j$ gives $S_j$. Conversely, each site can read the tag and
+apply the corresponding map.
+
+Let $\varnothing\ne I\subseteq V$ and let $d\ge1$ be an integer. In the tensor
+$D_I(d)$ the sites of $I$ share a label in $[d]=\{1,\ldots,d\}$ and the other
+sites read a fixed symbol. Write $D(d)=D_V(d)$ and $D(0)=0$. A label shared by two
+sites is a \emph{wire}. We call
+\begin{equation}\label{eq:labels}
+ Y=\bigotimes_{j=1}^m D_{I_j}(d_j)
+\end{equation}
+a \emph{product of shared labels}. Each $I_j$ is nonempty and each $d_j$ is a
+positive integer. Site $v$ reads the list of labels for which $v\in I_j$.
+The coordinates of the product range freely, even for equal sets of
+sites. A law on the product may correlate them. A label at a single site costs zero, since it and the unit are local
+images of each other.
+
+\begin{example}[The witness relation of a formula]\label{ex:witness}
+Give site $i$ the description $c_i$ of the $i$th clause of a formula with $m$
+clauses on $u$ possible variable names. Write $c_i(a)$ for the value of the clause
+under the assignment $a\in\{0,1\}^u$. The set of descriptions of satisfiable
+formulas is
+\[
+ \{(c_1,\ldots,c_m):\exists a\ \ \forall i,\ c_i(a)=1\}
+   =\bigcup_{a\in\{0,1\}^{u}}\prod_{i=1}^m\{c:c(a)=1\}.
+\]
+For $m\ge2$ this is a local image of $D(2^u)$. All sites must use the same
+assignment. For instance, the clauses $(x\lor x\lor x)$ and
+$(\neg x\lor\neg x\lor\neg x)$ can each be satisfied separately, but no assignment
+satisfies both. The displayed union gives a box cover with one site per clause.
+With one site per input bit, even a single clause test may depend on several
+sites. Section~\ref{sec:sat} accounts for the cost of these tests.
+\end{example}
+
+\begin{proposition}[Rank and subrank]\label{prop:rank}
+Let $T\ne0$. The Boolean rank $R_{\B}(T)=\min\{d:T\Loc D(d)\}$ is the minimum
+number of Cartesian boxes, one factor per site, whose union is $T$. The subrank
+$Q_{\B}(T)=\max\{d:D(d)\Loc T\}$ is the maximum cardinality of an induced matching
+in $T$. A set of tuples forms an induced matching if its projection at each site
+is injective and the product of its projections meets $T$ in precisely those
+tuples.
+\end{proposition}
+\begin{proof}
+Each diagonal input produces a box, possibly empty. Conversely, given a cover, we
+may use the diagonal label to select a box and output its projection at each site.
+
+Suppose $D(d)\Loc T$. Choose a witness $x^i\in T$ for each output $(i,\ldots,i)$.
+If two witnesses shared a symbol at one site, we could change the output at that
+site alone. This would give a tuple outside the diagonal. Any additional tuple of
+$T$ in the product of the selected projections would likewise give a mixed output.
+Hence the witnesses form an induced matching. Conversely, restrict each alphabet
+to the projection of a matching and relabel the surviving symbols by the indices
+of their tuples.
+\end{proof}
+
+Set $R_{\B}(0)=Q_{\B}(0)=0$. It follows that $D(a)\Loc D(b)$ exactly when
+$a\le b$, and that $D(1)\Loc T\Loc D(|T|)$ for nonempty $T$. For $U\ne0$ and
+arbitrary $T$ we obtain $T\Loc D(|T|)\otimes U$ by multiplying $D(1)\Loc U$ by
+$D(|T|)$. These bounds and compatibility with the semiring operations make $\Loc$
+a Strassen preorder. Reflexivity and transitivity follow from the identity
+relations and composition.
+
+For fixed $V$, the \emph{Boolean spectrum} $\Sp_V$ consists of the maps $\phi$
+from this semiring to $\R_{\ge0}$ that preserve zero, unit, direct sums and
+products and satisfy $\phi(S)\le\phi(T)$ whenever $S\Loc T$. Since $D(d)$ is the
+direct sum of $d$ units, each such map satisfies
+\begin{equation}\label{eq:rankbound}
+ Q_{\B}(T)\le\phi(T)\le R_{\B}(T),\qquad \phi(D(d))=d .
+\end{equation}
+For $T\ne0$ we call $\log\phi(T)$ the \emph{price} of $T$ under $\phi$. Prices add
+under tensor products. By \eqref{eq:union}, the price of a nonempty union of $R$
+local images is at most the largest price of a nonempty input plus $\log R$. This
+charges for the input tensors and the choice of summand. The model assigns no cost
+to evaluating the local relations in \eqref{eq:local}.
+
+\section{Entropy of boxes}\label{sec:entropy}
+Let $\Pset$ be the set of partitions of $V$ into at least two nonempty blocks. We
+denote the set of bipartitions, or \emph{cuts}, by $\Cset$ and the partition into
+singletons by $\disc$. For $\pi\in\Pset$ let $\Wset_\pi(T)$ be the family of all
+nonempty $\pi$-boxes in $T$, that is, sets of the form
+\[
+ W=\prod_{B\in\pi} W_B\subseteq T,\qquad
+ W_B\subseteq\prod_{v\in B}A_v .
+\]
+A box is the product of its projections onto the blocks of $\pi$. Grouping these
+factors shows that a box for a refinement of $\pi$ is also a $\pi$-box. For a cut
+we call the boxes \emph{rectangles}.
+
+How much information about a random entry of $T$ must we reveal to specify a box
+containing it? We allow the choice of box to be random.
+
+\begin{definition}[Partition entropy]\label{def:h}
+Let $T$ be nonempty and let $\mu$ be a probability law on $T$. Define
+\begin{equation}\label{eq:h}
+ h_\pi(T,\mu)=\min_{W}\MI(X;W),\quad
+ X\sim\mu,\quad W\in\Wset_\pi(T),\quad \Pr[X\in W]=1 .
+\end{equation}
+We minimize over the conditional laws of $W$ given $X$. We call $W$ a
+\emph{witness} for $X$. For $\lambda\in\Prob(\Pset)$ put
+\begin{equation}\label{eq:Phi}
+ \PhiL(T)=2^{H_\lambda(T)},\qquad
+ H_\lambda(T)=\max_{\mu\in\Prob(T)}\sum_{\pi}\lambda_\pi h_\pi(T,\mu),
+ \qquad \PhiL(0)=0.
+\end{equation}
+We omit terms of weight zero and write $\Phi_\pi$ for $\PhiL$ when $\lambda$ is
+concentrated at $\pi$.
+\end{definition}
+
+Here $\HH$ denotes Shannon entropy, $\MI(X;W)=\HH(X)-\HH(X\mid W)$, and $\Prob$
+denotes the probability simplex on a finite set. At each $x$, even when
+$\mu(x)=0$, we take the conditional law of $W$ on the boxes containing $x$. These
+include the singleton $\{x\}$. The space of channels is therefore a compact
+product of simplices independent of $\mu$. Continuity gives attainment of both
+extrema.
+
+For a cut, \eqref{eq:h} is a graph entropy. Indeed, form a graph on $T$ by joining
+two entries if either of the tuples obtained by exchanging their coordinates on
+one side of the cut lies outside $T$. Every rectangle is independent, and every
+nonempty independent set lies in the rectangle formed by its two projections.
+Applying data processing to these two constructions gives the assertion. For three
+or more blocks, pairwise compatibility need not suffice. In
+$\{0,1\}^3\setminus\{111\}$, for instance, each pair among $100,010,001$ lies in a
+box for the singleton partition. Any such box containing all three would contain
+$111$.
+
+\begin{lemma}[Dependence on the input law]\label{lem:continuity}
+The function $h_\pi(T,\mu)$ is concave in $\mu$ and takes values in
+$[0,\HH(\mu)]$. For $\epsilon=\|\mu-\nu\|_1/2$ we have
+\[
+ |h_\pi(T,\mu)-h_\pi(T,\nu)|\le h_2(\epsilon)+\epsilon\log |T|,
+\]
+where $h_2$ is binary entropy.
+\end{lemma}
+\begin{proof}
+The bounds follow from nonnegativity of mutual information and the choice
+$W=\{X\}$. For a fixed channel, $\MI(X;W)=\HH(W)-\HH(W\mid X)$ is concave in the
+input law. Taking the infimum over channels preserves concavity.
+
+For a mixture of laws $\mu_j$ with weights $p_j$, we may reveal the component and
+then use an optimal witness for that component. By the chain rule the cost is at
+most $\HH(p)+\sum_j p_j h_\pi(T,\mu_j)$. For $0<\epsilon<1$ write each of
+$\mu,\nu$ as a mixture of their normalized common part, of weight $1-\epsilon$,
+and a residual law of weight $\epsilon$. Apply the upper bound to $\mu$ and
+concavity to $\nu$. The common terms cancel, and the residual entropy is at most
+$\log |T|$ by the singleton construction. Interchanging the laws proves the
+estimate. The cases $\epsilon=0,1$ follow directly.
+\end{proof}
+
+\begin{theorem}[Partition spectral points]\label{thm:spectral}
+For every $\lambda\in\Prob(\Pset)$ we have $\PhiL\in\Sp_V$. On fixed alphabets we
+also have $\PhiL(\bigcup_j T_j)\le\sum_j\PhiL(T_j)$.
+\end{theorem}
+\begin{proof}
+\emph{Local maps.} Suppose $S=L(T)$ and let $Y$ have any law on nonempty $S$. For
+each value of $Y$ choose a preimage $X=x(Y)$. Since the local choices factor
+across blocks, the nonempty image of a $\pi$-box is a $\pi$-box. Draw a witness
+$W$ for $X$ using only $X$. Then $Y\in L(W)$ almost surely, and data processing
+gives
+\[
+ \MI(Y;L(W))\le\MI(Y;W)=\MI(X;W).
+\]
+The equality holds because $X$ is a function of $Y$ and $W$ is conditionally
+independent of $Y$ given $X$. The same law of $X$ works for every $\pi$.
+Minimizing over witnesses for each $\pi$, averaging with weights $\lambda_\pi$,
+and maximizing over the law of $Y$ proves monotonicity.
+
+\emph{Products.} Let $(X,Y)$ have any law on $T\otimes U$. Given $(X,Y)$, draw
+optimal witnesses independently, each according to the channel for its own input.
+Their product is a witness for $(X,Y)$. Subadditivity of entropy and conditional
+independence give
+\[
+ h_\pi(T\otimes U,\mu_{XY})\le h_\pi(T,\mu_X)+h_\pi(U,\mu_Y).
+\]
+For the reverse bound take $X,Y$ independent, with laws attaining the maxima for
+$H_\lambda(T)$ and $H_\lambda(U)$, respectively. Any witness $W$ for $(X,Y)$
+projects to a witness in each factor. Independence, subadditivity of conditional
+entropy, and data processing give
+\[
+ \MI(X,Y;W)\ge \MI(X;W)+\MI(Y;W)
+ \ge h_\pi(T,\mu_X)+h_\pi(U,\mu_Y).
+\]
+Taking the weighted sum proves that $H_\lambda$ is additive under products.
+
+\emph{Unions and direct sums.} Omit empty summands. Given a law $\mu$ on the
+union, assign each entry to one summand containing it. Let $J$ be the resulting
+index and $p$ its law. Each box in a summand is a box in the union, so the mixture
+bound in Lemma~\ref{lem:continuity} gives
+\[
+ \sum_\pi\lambda_\pi h_\pi(\textstyle\bigcup_j T_j,\mu)
+ \le\HH(p)+\sum_j p_j H_\lambda(T_j)
+ \le\log\sum_j\PhiL(T_j).
+\]
+The last inequality follows from nonnegativity of relative entropy with respect to
+the distribution proportional to $\PhiL(T_j)$. In a direct sum, a box meeting two
+summands would contain a tuple with distinct tags on different blocks. Thus every
+box determines $J$. By the chain rule the first bound is attained when the
+conditional laws maximize $H_\lambda(T_j)$. Taking $p_j\propto\PhiL(T_j)$ gives
+equality in the second as well. Finally, the unit has entropy zero, so $\PhiL$
+takes the value one there. The assertions involving the empty tensor follow from
+$\PhiL(0)=0$.
+\end{proof}
+
+\subsection{Coverage and packing formulas}
+Let $\Aset_\pi\subseteq\R^T$ be the convex hull of the indicators of $\pi$-boxes.
+Its elements are precisely the vectors of inclusion probabilities of random boxes.
+This convex hull need not be downward closed. Its downward closure in the
+nonnegative orthant is the convex corner consisting of the vectors $0\le a'\le a$
+for some $a\in\Aset_\pi$. Passing to this corner leaves unchanged the minimum of
+any coordinatewise decreasing function and the constraints on nonnegative
+packings. Write
+\[
+ \Kset_\pi=\{b\in\R_{\ge0}^T:\ \sum_{x\in W}b(x)\le1\text{ for all }W\in\Wset_\pi(T)\}.
+\]
+The singleton constraints give $b(x)\le1$ for every $b\in\Kset_\pi$. The following
+formulas give upper bounds on $\PhiL$ from coverings and lower bounds from
+packings.
+
+\begin{theorem}[Weighted coverage and packing]\label{thm:dual}
+For nonempty $T$,
+\begin{align}
+ \PhiL(T)^{-1}
+ &=\max_{a_\pi\in\Aset_\pi}\ \min_{x\in T}\prod_\pi a_\pi(x)^{\lambda_\pi},
+ \label{eq:primal}\\
+ \PhiL(T)
+ &=\max_{b_\pi\in\Kset_\pi}\ \sum_{x\in T}\prod_\pi b_\pi(x)^{\lambda_\pi}.
+ \label{eq:packing}
+\end{align}
+\end{theorem}
+\begin{proof}
+Let $q$ be a probability law on $\pi$-boxes and put $a(x)=\sum_{W\ni x}q(W)$. For
+any law $p_x$ supported on boxes containing $x$, the relative entropy
+$D(p_x\Vert q)$ is at least $-\log a(x)$. When $a(x)>0$, conditioning $q$ on
+$x\in W$ gives equality. If $P_W$ is the output law of the channel $x\mapsto p_x$,
+then
+\[
+ \sum_x\mu(x)D(p_x\Vert q)=\MI(X;W)+D(P_W\Vert q).
+\]
+Minimizing first over $q$ gives mutual information, whereas minimizing first over
+the $p_x$ gives the mean of $-\log a(x)$. Thus
+\begin{equation}\label{eq:corner}
+ h_\pi(T,\mu)=\min_{a\in\Aset_\pi}\sum_x\mu(x)\log(1/a(x)).
+\end{equation}
+Terms with $\mu(x)=0$ vanish. If $\mu(x)>0$ and $a(x)=0$, the objective is
+infinite. This is the convex-corner formula underlying graph entropy \cite{CKLMS}.
+
+To interchange the maximum over $\mu$ and the minimum over the $a_\pi$, replace
+each $a_\pi$ by $(1-\eta)a_\pi+\eta u$ for $0<\eta<1$, where $u$ is the inclusion
+vector of a uniformly chosen singleton. The objective is now continuous, convex in
+the vectors, and linear in the law. Finite-dimensional minimax applies, and
+maximizing over $\mu$ selects the largest coordinate of the weighted sum of
+logarithms. For each $\mu$ the restriction increases the minimum by at most
+$-\log(1-\eta)$. On the right of \eqref{eq:primal} the weighted products converge
+uniformly by continuity on a compact set. Letting $\eta\downarrow0$ and
+exponentiating proves \eqref{eq:primal}.
+
+For feasible $a_\pi,b_\pi$, the weighted H\"older inequality gives
+\[
+ \sum_x\prod_\pi(a_\pi(x)b_\pi(x))^{\lambda_\pi}
+ \le\prod_\pi\Big(\sum_x a_\pi(x)b_\pi(x)\Big)^{\lambda_\pi}\le1 .
+\]
+Choose the $a_\pi$ attaining \eqref{eq:primal}. Their weighted geometric mean is
+at least $\PhiL(T)^{-1}$ at every $x$, so the objective in \eqref{eq:packing} is
+at most $\PhiL(T)$.
+
+For the reverse inequality choose a maximizing $\mu$ in \eqref{eq:Phi} and
+minimizing vectors $a_\pi$ in \eqref{eq:corner}. Put $b_\pi(x)=\mu(x)/a_\pi(x)$ on
+the support of $\mu$ and zero elsewhere. For each $\pi$-box $W$, the right
+derivative of the objective in \eqref{eq:corner} at $a_\pi$ toward $\id_W$ is
+nonnegative. This derivative is $(1-\sum_{x\in W}b_\pi(x))/\ln 2$, so $b_\pi$ is
+feasible. Finally,
+\[
+ \sum_x\prod_\pi b_\pi(x)^{\lambda_\pi}
+ =\E_\mu\Big[\prod_\pi a_\pi(X)^{-\lambda_\pi}\Big]
+ \ge 2^{H_\lambda(T)}
+\]
+by Jensen's inequality.
+\end{proof}
+
+For a single partition, $\Phi_\pi(T)$ is the fractional box cover number. Indeed,
+dividing a probability law on boxes by its minimum inclusion probability
+$\gamma>0$ gives a fractional cover of mass $1/\gamma$. Conversely, normalizing a
+fractional cover gives a probability law with minimum inclusion probability at
+least the reciprocal of its mass. Formula \eqref{eq:packing} is the dual linear
+program.
+
+\section{Covers of tensor powers}\label{sec:rates}
+Fix a nonempty family $\Fset\subseteq\Pset$ and real numbers $r_\pi$ for
+$\pi\in\Fset$. We cover $\powers{T}{n}$ by boxes, allowing each box to use any
+partition in $\Fset$. A $\pi$-box groups all $n$ coordinates of each site in the
+same block. Within a block these coordinates may be correlated. Assigning cost
+$2^{-nr_\pi}$ to each $\pi$-box, we obtain the minimum cost
+\[
+ B_n(r)=\min\Big\{\sum_{\pi\in\Fset}N_\pi 2^{-nr_\pi}:
+ \ \powers{T}{n}\text{ is covered by }N_\pi\text{ boxes of each type }\pi\Big\}.
+\]
+We require each box to lie in $\powers{T}{n}$. We call its partition its
+\emph{type}. The \emph{empirical type} of a word in $\powers{T}{n}$ is the
+distribution of its $n$ entries in $T$.
+
+\begin{theorem}[Covering exponent]\label{thm:rate}
+For every fixed nonempty finite $T$,
+\begin{align}
+ \log B_n(r)&=n\beta(r)+O_T(\log(n+1)),\label{eq:rate}\\
+ \beta(r)&=\max_\mu\min_{\pi\in\Fset}(h_\pi(T,\mu)-r_\pi)
+ =\min_{\lambda\in\Prob(\Fset)}(H_\lambda(T)-\lambda\cdot r).\label{eq:beta}
+\end{align}
+The error is uniform in the offsets $r_\pi$. Conversely, for every
+$\lambda\in\Prob(\Fset)$,
+\begin{equation}\label{eq:recover}
+ H_\lambda(T)=\sup_{r\ge0}\{\beta(r)+\lambda\cdot r\}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Put $M=|T|$. For a probability law $\nu$ on $T$ with denominator $n$, let $U_\nu$
+be the class of words of empirical type $\nu$. We first recall the bounds
+\[
+ (n+1)^{-M}2^{n\HH(\nu)}\le |U_\nu|\le 2^{n\HH(\nu)} .
+\]
+Under the product law $\nu^n$ each word in $U_\nu$ has probability
+$2^{-n\HH(\nu)}$, giving the upper bound. For the lower bound observe that the
+count vector $n\nu$ maximizes the multinomial probability. Indeed, for any other
+count vector $m$ of positive probability, choose $i,j$ with $m_i>n\nu_i$ and
+$m_j<n\nu_j$. Moving one occurrence from $i$ to $j$ increases the probability by
+the factor $m_i\nu_j/((m_j+1)\nu_i)>1$, since the means are integers. As there are
+at most $(n+1)^M$ types, the class $U_\nu$ has probability at least $(n+1)^{-M}$.
+
+\emph{Upper bound.} Fix $\nu,\pi$. Choose a law on $\pi$-boxes whose inclusion
+vector attains the minimum in \eqref{eq:corner} for $\nu$. The product of $n$
+independent boxes drawn from this law covers each word of $U_\nu$ with probability
+$2^{-n h_\pi(T,\nu)}$, since all words in the class have the same counts. Taking
+$\lceil(1+n\ln M)2^{n h_\pi(T,\nu)}\rceil$
+independent products leaves at most $e^{-1}$ uncovered words in expectation. Hence
+some choice covers $U_\nu$. For each type $\nu$ choose a partition minimizing
+$h_\pi(T,\nu)-r_\pi$. Summing the costs gives
+\[
+ B_n(r)\le (n+1)^M(2+n\ln M)\,2^{n\beta(r)}
+\]
+where we use the first expression for $\beta$ in \eqref{eq:beta}.
+
+\emph{Lower bound.} Let $W$ be a $\pi$-box meeting $U_\nu$. Projecting onto
+coordinate $i$ in each block gives a $\pi$-box $W_i$ in $T$. Let $X^n$ be uniform
+on $W\cap U_\nu$ and let $J$ be an independent uniform coordinate. Then
+$X_J\sim\nu$ and $W_J$ is a witness for $X_J$. By subadditivity of entropy and the
+fact that $W_J$ is a function of $J$,
+\begin{align*}
+ \log|W\cap U_\nu|&=\HH(X^n)\le n\HH(X_J\mid J)
+ \le n\HH(X_J\mid W_J)\\
+ &\le n\big(\HH(\nu)-h_\pi(T,\nu)\big).
+\end{align*}
+After exponentiation the bound holds also for an empty intersection. Thus a
+$\pi$-box covers at most $2^{n(\HH(\nu)-h_\pi(T,\nu)+r_\pi)}$ words of $U_\nu$ per
+unit cost. Summing over the cover and using the lower bound on $|U_\nu|$ gives
+\[
+ B_n(r)\ge (n+1)^{-M}2^{n\min_\pi(h_\pi(T,\nu)-r_\pi)} .
+\]
+Round a maximizing law in the first expression for $\beta$ to an $n$-type at total
+variation distance at most $M/n$. By Lemma~\ref{lem:continuity} the resulting
+error in the exponent is $O_T(\log(n+1))$, independently of the offsets. This
+proves \eqref{eq:rate}.
+
+\emph{Duality.} The minimum over $\pi$ equals the minimum of the corresponding
+average over $\lambda\in\Prob(\Fset)$. This average is concave in $\mu$ and linear
+in $\lambda$, so minimax gives the second expression in \eqref{eq:beta}. It bounds
+the right side of \eqref{eq:recover} by $H_\lambda(T)$. To attain this bound
+choose a maximizing law $\mu$ for $H_\lambda(T)$ and set $r_\pi=h_\pi(T,\mu)$. The
+first expression for $\beta$ gives $\beta(r)\ge0$ and the second gives
+$\beta(r)\le0$.
+\end{proof}
+
+\begin{corollary}[Asymptotic Boolean rank]\label{cor:rank}
+For nonempty $T$, $\lim_{n\to\infty}R_{\B}(\powers{T}{n})^{1/n}=\Phi_{\disc}(T)$.
+Moreover, $\Phi_{\disc}$ is pointwise maximal in $\Sp_V$.
+\end{corollary}
+\begin{proof}
+Allow only the singleton partition and take its offset to be zero. By
+Proposition~\ref{prop:rank} the covering cost is then the Boolean rank, which
+gives the limit. Applying \eqref{eq:rankbound} to tensor powers and taking $n$th
+roots gives $\phi(T)\le\Phi_{\disc}(T)$ for every $\phi\in\Sp_V$.
+\end{proof}
+
+\begin{example}[The role of a common input law]\label{ex:common}
+On three sites let $T=D_{\{1,3\}}(d)\oplus D_{\{2,3\}}(d)$. Allow only the two
+cuts isolating site 1 or site 2. If a cut separates the sites sharing a label,
+every rectangle fixes that label. If the sites lie on the same side, the label can
+vary freely. Thus $\Phi_\pi(T)=d+1$ for either cut. By additivity under direct
+sums, the mixture with weights $t,1-t$ has value $d^t+d^{1-t}$. Its minimum is
+$2\sqrt d$. The difference between $\log(d+1)$ and $\log(2\sqrt d)$ grows without
+bound.
+
+For $n=1$ two boxes suffice. For each summand choose the cut that keeps its label
+on one side. Yet for $d>1$ the covering exponent at zero offsets is
+$\log(2\sqrt d)>\log 2$. Taking products of covers that use different partitions
+need not give an admissible cover.
+\end{example}
+
+
+\subsection{Exact covers for affine relations}\label{subsec:affine}
+For affine relations, which occur twice in the application to 3-SAT, the covering
+cost in Theorem~\ref{thm:rate} can be computed exactly for every $n$. Let the
+local alphabets be finite binary vector spaces $E_v$. In their product write $E_B$
+for the subspace of vectors supported on $B$. For a nonempty affine relation
+$Y=y_0+U$ put
+\[
+ U_\pi=\bigoplus_{B\in\pi}(U\cap E_B),\qquad
+ \rho_\pi(Y)=\dim U-\dim U_\pi .
+\]
+Here $\bigoplus$ denotes the direct sum of vector spaces over $\FF_2$. The tensor
+operations on supports are still taken over the Boolean semiring.
+
+\begin{theorem}[Cosets and partition entropy]\label{thm:coset}
+Let $X$ have law $\mu$ on $Y$. Then
+\begin{equation}\label{eq:coset}
+ h_\pi(Y,\mu)=\HH(X+U_\pi),\qquad
+ H_\lambda(Y)=\sum_\pi\lambda_\pi\rho_\pi(Y).
+\end{equation}
+For every nonempty family $\Fset$ of partitions, the minimum number of boxes
+covering $Y$, each with its own choice of partition in $\Fset$, is
+\begin{equation}\label{eq:exactboxes}
+ 2^{\min_{\pi\in\Fset}\rho_\pi(Y)} .
+\end{equation}
+For a cut $S\mid\bar S$, let $\prj_S$ denote coordinate projection onto $S$. Then
+\begin{equation}\label{eq:connectivity}
+ \rho_{S\mid\bar S}(Y)=\dim\prj_S U+\dim\prj_{\bar S}U-\dim U .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Fix $x$ in a $\pi$-box $W\subseteq Y$. Given $y\in W$ and $B\in\pi$, replace the
+coordinates of $x$ in $B$ by those of $y$. The resulting point lies in $W$, so its
+difference from $x$ belongs to $U\cap E_B$. Summing over the blocks gives
+$y-x\in U_\pi$. Thus $W\subseteq x+U_\pi$. Conversely, $x+U_\pi$ is itself a box
+in $Y$, since the variations on distinct blocks can be chosen independently.
+
+Every witness therefore determines the coset $X+U_\pi$, and the coset is itself a
+deterministic witness. Data processing gives the first equality in
+\eqref{eq:coset}. Each partition divides $Y$ into $2^{\rho_\pi(Y)}$ cosets of
+equal size. The uniform law on $Y$ maximizes all the coset entropies
+simultaneously, giving the second equality.
+
+Even when the partition varies from box to box, each box covers at most a fraction
+$2^{-\min_{\pi\in\Fset}\rho_\pi(Y)}$ of $Y$. The cosets of a minimizing partition
+attain the resulting lower bound. Finally, $U\cap E_S$ is the kernel of the
+projection of $U$ onto $\bar S$. Applying rank--nullity on both sides of the cut
+gives \eqref{eq:connectivity}.
+\end{proof}
+
+The quantity in \eqref{eq:connectivity} is the connectivity function of the linear
+code $U$ \cite{Kashyap}. It also equals $\MI(X_S;X_{\bar S})$ for $X$ uniform on
+$Y$. Thus binary matrix ranks determine the exact rectangle cover number. After
+regrouping coordinates, the direction space of $\powers{Y}{n}$ is $U^n$, and its
+subspace supported on a block $B$ is $(U\cap E_B)^n$. Every codimension therefore
+scales by $n$, giving
+\[
+ B_n(r)=2^{n\min_{\pi\in\Fset}(\rho_\pi(Y)-r_\pi)} .
+\]
+Indeed, a $\pi$-box covers at most a fraction $2^{-n\rho_\pi(Y)}$ of the support.
+The cosets for a partition minimizing $\rho_\pi(Y)-r_\pi$ attain the bound.
+
+\section{Geometric prices and errors in the support}\label{sec:geometry}
+A label shared by several sites is subject to one consistency condition.
+All its copies must agree. To see how this affects the entropy of a box,
+consider a partition $\pi$ of the sites. We say that $\pi$ \emph{splits}
+$I$ if $I$ meets at least two blocks of $\pi$, and write $\delta_\pi(I)$
+for the indicator of this event.
+
+Give the partitions nonnegative weights $w_\pi$ of total mass
+$L=\sum_\pi w_\pi>0$. For a set of sites $I$ and a nonempty tensor $T$, put
+\[
+ d_w(I)=\sum_\pi w_\pi\delta_\pi(I),\qquad
+ \price(T)=L H_{w/L}(T).
+\]
+Thus $d_w(V)=L$. For zero weights set $\mathcal P_{0}(T)=0$.
+On pairs of sites, $d_w$ is a pseudometric. More generally, $d_w$ is
+monotone under inclusion and satisfies
+$d_w(A\cup B)\le d_w(A)+d_w(B)$ whenever $A\cap B\ne\varnothing$.
+Indeed, if neither set is split, their common point places both in
+the same block.
+
+\begin{theorem}[Shared-label formula]\label{thm:label}
+Let $X$ be a random entry of the product $Y$ in \eqref{eq:labels}
+and let $Z_j$ be the value of its $j$th label. The labels may have
+any joint law. Then
+\begin{equation}\label{eq:labelprice}
+ h_\pi(Y,\mu_X)=\HH\big((Z_j)_{\delta_\pi(I_j)=1}\big),\qquad
+ \price(Y)=\sum_j d_w(I_j)\log d_j.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Suppose two entries of a $\pi$-box disagree on a split label. Take
+one block carrying the label from the first entry and the remaining
+blocks from the second. The resulting tuple belongs to the box but
+has two different values of the same label. Thus the box determines
+every split label.
+
+Conversely, once the split labels are fixed, each remaining label
+occurs in a single block. Its value can be chosen independently of
+the choices in all other blocks. The set of entries with the prescribed
+values is therefore a box, determined by the split labels alone.
+This proves the first identity. Independent uniform labels maximize
+the entropy of every subtuple at once. Weighting the first identity
+by $w_\pi$ and summing over $\pi$ gives the second.
+\end{proof}
+
+\subsection{Mean width from random hyperplanes}
+Place each site $v$ at a point $z_v\in\R^a$. We choose cut weights
+so that a wire carrying one bit costs the distance between its endpoints.
+For a standard Gaussian vector $g\in\R^a$ put $r_v=\langle g,z_v\rangle$.
+Each threshold $\min_v r_v<t<\max_v r_v$ gives a cut
+$\{v:r_v\le t\}\mid\{v:r_v>t\}$. For each cut, integrate
+$\sqrt{\pi/2}\,dt$ over the thresholds giving that cut and average
+over $g$. Only finitely many cuts occur.
+
+\begin{theorem}[Euclidean calibration]\label{thm:crofton}
+For these weights and any nonempty set of sites $I$,
+\begin{equation}\label{eq:width}
+ d_w(I)=\Delta(I):=\sqrt{\pi/2}\,\E_g\left[\max_{v\in I}r_v-\min_{v\in I}r_v\right].
+\end{equation}
+Thus $\Delta(I)$ is the mean width of the convex hull of the points
+$z_v$, $v\in I$, normalized so that $\Delta(\{u,v\})=\|z_u-z_v\|_2$.
+In the plane it equals half the perimeter of the hull. We use the length
+of a segment and zero for a point.
+\end{theorem}
+\begin{proof}
+For fixed $g$, the thresholds that split $I$ fill the interval
+between the two extreme projections of its sites, up to endpoints
+(Figure~\ref{fig:1}). Integrating over this interval gives
+\eqref{eq:width}. By rotational invariance, averaging its length
+over $g$ gives a constant multiple of the mean width. On a segment,
+the expected length of the projection is the length of the segment
+times $\E|g_1|=\sqrt{2/\pi}$, which gives the normalization.
+
+In the plane write $u_\theta=(\cos\theta,\sin\theta)$ for the unit
+normal. The direction is uniform modulo sign. Since
+$\int_0^\pi|\cos\theta|\,d\theta=2$, the normalization on segments
+gives the measure $\tfrac12\,dt\,d\theta$ for $0\le\theta<\pi$,
+with $t$ now measured along $u_\theta$. The boundary of a convex
+polygon traverses its projected interval twice. Thus if $e_i$ are
+its edge vectors, the width in direction $u_\theta$ is
+$\tfrac12\sum_i|\langle e_i,u_\theta\rangle|$. Integration gives
+half the perimeter. For a point the projected interval has length zero.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.92cm,y=.85cm,>=stealth]
+\fill[tint] (0,0)--(1,2.05)--(3.7,2.4)--(5.3,.6)--(3,-.15)--cycle;
+\draw[ink,thick] (0,0)--(1,2.05)--(3.7,2.4)--(5.3,.6)--(3,-.15)--cycle;
+\foreach \x/\y in {0/0,1/2.05,3.7/2.4,5.3/.6,3/-.15,2.2/.9}
+{\fill[sage] (\x,\y) circle (2.3pt);}
+\draw[mid,dashed] (0,0)--(0,-.9) (5.3,.6)--(5.3,-.9);
+\draw[<->,mid] (0,-.75)--node[fill=white,font=\small] {projected width} (5.3,-.75);
+\draw[clay,thick,dashed] (2.7,-.38)--(2.7,2.65) node[above] {$t$};
+\begin{scope}[xshift=7.1cm]
+\draw[ink,thick] (0,.3)--(4.6,.3);
+\draw[clay,thick,dashed] (2.2,-.4)--(2.2,2.55);
+\draw[sage,thick] (0,.3)--(.85,2.05)--(4.6,.3);
+\foreach \x/\y/\t in {0/.3/u,.85/2.05/v,4.6/.3/w}{\fill[ink] (\x,\y) circle (2.3pt);}
+\node[below] at (0,.2) {$u$}; \node[above] at (.85,2.15) {$v$};\node[below] at (4.6,.2) {$w$};
+\node[font=\small,mid] at (2.3,-.75) {Two wires cross the cut};
+\end{scope}
+\end{tikzpicture}
+\caption{\label{fig:1}On the left, the interval of thresholds that split the sites has
+length equal to the projected width. On the right, the cut separates
+$w$ from $u$ and $v$. It charges each crossing wire once, regardless
+of how many paths use it.}
+\end{figure}
+
+\begin{remark}[Pair prices and shared labels]\label{rem:rescale}
+On pairs, the pseudometric of a partition is half the sum of
+the cut pseudometrics obtained by isolating each block, counting
+repetitions. Two sites in different blocks are separated by exactly
+two of these cuts.
+
+This identity can fail for a label shared by three sites. Consider
+the partition into singletons and give it weight one. Now give each
+of the three cuts isolating a site weight $1/2$. Both choices price
+each pair at one. They price a bit common to all three sites at
+their respective total masses, $1$ and $3/2$. Before rescaling,
+every normalized spectral point assigns price one to a bit
+common to all sites.
+
+For the even-parity relation $\{000,011,101,110\}$ the same choices
+give prices $2$ and $3/2$. Every sitewise box is a singleton.
+Across a cut, a rectangle must fix the bit at the isolated site,
+and fixing this bit suffices. The uniform law attains all four
+partition maxima simultaneously.
+\end{remark}
+
+\begin{example}[A Boolean price with two midpoints]\label{ex:cn}
+Label four sites by $00,01,10,11$ and give weight $1/2$ to each coordinate cut.
+Theorem~\ref{thm:label} gives half the Hamming distance on each pair. Both $m=01$
+and $z=10$ are midpoints of $x=00$ and $v=11$. The midpoint inequality for
+arithmetic prices in \cite[Theorem C.1]{Claude} would require
+\[
+ 1=d(z,m)^2\le \tfrac12\big(d(z,x)^2+d(z,v)^2\big)-\tfrac14d(x,v)^2=0 .
+\]
+Thus the midpoint inequality fails for general Boolean cut prices.
+Theorem~\ref{thm:crofton} uses a particular choice of cut weights.
+\end{example}
+
+\subsection{Stability under false positives and false negatives}
+We now ask how much the price can decrease if a proposed output
+omits some true entries and includes some false ones. Take weights
+$w$ supported on cuts, of total mass $L>0$. Let $Y$ be the target
+in \eqref{eq:labels} and $Z$ a relation on the same alphabets.
+When $Y\cap Z\ne\varnothing$, put
+\[
+ p=\frac{|Y\cap Z|}{|Y|}\quad\text{(recall)},\qquad
+ s=\frac{|Y\cap Z|}{|Z|}\quad\text{(precision)} .
+\]
+Both quantities measure agreement on the supports. If $Y$ is sparse,
+even the empty relation agrees with $Y$ on most tuples of the
+ambient product.
+
+\begin{theorem}[Finite error inequality]\label{thm:robust}
+Let $L=\sum_C w_C>0$ and $Y\cap Z\ne\varnothing$. Suppose
+$Z=\bigcup_{i=1}^R L_i(T_i)$, where each $T_i$ is nonempty and
+each $L_i$ acts by local relations. Then
+\begin{equation}\label{eq:robust}
+ 2^{\price(Y)/L}\,ps\ \le\ 2^{\price(Z)/L}
+ \ \le\ \sum_{i=1}^R 2^{\price(T_i)/L}.
+\end{equation}
+In particular, if $\price(T_i)\le B$ for every $i$, then $B+L\log(R/(ps))\ge\price(Y)$.
+\end{theorem}
+\begin{proof}
+Choose $X$ uniformly from $Y\cap Z$. We use this law for every cut.
+Fix a cut and group the labels confined to its two sides into tuples
+$u$ and $v$. Write $\alpha$ for the tuple of labels shared across
+the cut. Each entry of $Y$ has a unique description
+$(u,\alpha\,;\,v,\alpha)$. Let $M_1,M_2,D$ count the possible
+values of $u,v,\alpha$, respectively. Since $|Y\cap Z|=pM_1M_2D$,
+\[
+ \HH(\alpha\mid u,v)=\log(pM_1M_2D)-\HH(u,v)\ge\log D+\log p.
+\]
+For each $x=(u,\alpha\,;\,v,\alpha)$ in the intersection put
+\[
+ d(x)=\big|\{\beta:(u,\alpha\,;\,v,\beta)\in Z\}\big|.
+\]
+We count only tuples whose two halves are each internally consistent.
+The left half and the private labels on the right recover $x$.
+Thus distinct $x$ count disjoint sets of tuples and $\sum_x d(x)\le |Z|$.
+
+Let $W$ be a rectangle witness for $X$ in $Z$. Condition on any
+values of $W,u,v$ of positive probability. For any entry $x$ in
+this conditional support, combine its left half with the right half
+of each entry in the support. All these tuples lie in $W$. Distinct
+values of $\alpha$ give distinct right halves, so there are at most
+$d(x)$ such values. Averaging the resulting entropy bound and using
+Jensen's inequality with $\E d(X)\le |Z|/|Y\cap Z|=1/s$ gives
+\[
+ \HH(\alpha\mid W,u,v)\le\E\log d(X)\le\log(1/s).
+\]
+By the chain rule,
+$\MI(X;W)\ge\MI(\alpha;W\mid u,v)\ge\log D+\log(ps)$.
+Minimize over $W$ and average over the cuts with weights $w_C/L$.
+By Theorem~\ref{thm:label} the average of $\log D$ is $\price(Y)/L$.
+Maximizing over input laws on $Z$ proves the first inequality of
+\eqref{eq:robust}. The second follows from monotonicity under local
+images and subadditivity under unions in Theorem~\ref{thm:spectral}.
+\end{proof}
+
+One can also count extra entries relative to the size of the target.
+Put $\delta=|Z\setminus Y|/|Y|$, so that $s=p/(p+\delta)$.
+Place the sites in the plane with $\Delta(V)>0$.
+Suppose each term is a local image of a product of wires of total
+cost at most $B$, counting the length of each wire once per bit.
+Then
+\[
+ B+\Delta(V)\log\!\left(R\frac{p+\delta}{p^2}\right)
+ \ \ge\ \sum_j\Delta(I_j)\log d_j .
+\]
+For the circuit bounds in Section~\ref{sec:sat} we require exact
+agreement on every input left by a restriction. A restriction can
+change the distribution of formula strings and hence the error rates.
+
+\begin{example}[A sharp error factor]
+Take $Y$ to be the two-site diagonal of order $M$. For $1\le b\le a\le M$ with
+$b\mid a$, retain $a$ symbols, divide them into $b$ equal classes, and accept all
+pairs within a class. Then $p=a/M$, $s=b/a$ and $\Phi_\pi(Z)=b=Mps$, since the
+retained classes form a direct sum of $b$ boxes. Thus the factor $ps$ cannot be
+improved uniformly even on two sites. For a unit equilateral triangle,
+$\Delta(V)=3/2$. To reproduce
+$n$ common bits with budget $B\le n$ per term, the bound requires
+$R\ge ps\,2^{n/3}$.
+\end{example}
+
+\section{Extracting a common label}\label{sec:extract}
+How large a common alphabet can we extract from a product of shared
+labels? Each cut gives an upper bound. We show that the smallest of
+these bounds gives the asymptotic rate.
+
+Represent the product by a hypergraph $G$ on $V$, with one nonempty
+edge for each label. A vertex records the symbols on its incident
+edges. Repeated edges have separate coordinates. We may discard
+one-site factors throughout. When every edge has alphabet size $q$,
+write $Y_G(q)=\bigotimes_e D_e(q)$. The minimum cut of $G$ is
+\[
+ \kappa_G=\min_{C\in\Cset} \sum_{e\in G}\delta_C(e).
+\]
+
+\begin{theorem}[Exact Boolean extraction]\label{thm:extract}
+Fix a finite product $Y$ as in \eqref{eq:labels}. Put
+$c_j=\log d_j$ and $\kappa(c)=\min_C\sum_j c_j\delta_C(I_j)$.
+For every positive integer $n$,
+\begin{equation}\label{eq:extraction}
+ n\kappa(c)-O_Y(\sqrt n)\ \le\ \log Q_{\B}(\powers{Y}{n})\ \le\ n\kappa(c).
+\end{equation}
+The construction uses only local deletions and relabelings.
+The implicit constant depends only on $Y$.
+\end{theorem}
+For the upper bound apply \eqref{eq:rankbound} to the spectral point
+of a minimizing cut and use Theorem~\ref{thm:label}. For the lower
+bound we first isolate a set of entries by local tests. An integer
+orthogonal representation will supply the functions defining those tests.
+
+\begin{lemma}[Local filtering]\label{lem:filter}
+Let $T\ne0$, let $r$ be a positive integer and let $K\ge0$.
+At each site $v$ take an integer-valued function $f_v$ on its alphabet
+with $|f_v|\le K$. Suppose $F(x)=\sum_v f_v(x_v)\ge0$ on $T$.
+If the zero set $A$ of $F$ in $T$ projects injectively at every site,
+then
+\[
+ Q_{\B}(\powers{T}{r})\ge\frac{|A|^r}{(2rK+1)^{|V|}}.
+\]
+\end{lemma}
+\begin{proof}
+Assume $A\ne\varnothing$, since otherwise the bound is immediate.
+Classify the words in $A^r$ by the vector of local sums
+$\big(\sum_{i=1}^r f_v(x_{i,v})\big)_v$. There are at most
+$(2rK+1)^{|V|}$ such vectors. Choose a largest class and require
+each site to have its prescribed sum.
+
+The prescribed sums add to zero. Thus every surviving word of $T^r$
+has $\sum_i F(x_i)=0$. Nonnegativity forces every $x_i$ to lie in $A$,
+so the tests retain exactly the chosen class. Its projection at any
+site determines the word. The class is therefore an induced matching.
+\end{proof}
+
+\begin{lemma}[Equal edge alphabets]\label{lem:uniform}
+For a fixed hypergraph $G$ and every positive integer $n$,
+$\log Q_{\B}(Y_G(2^n))\ge n\kappa_G-O_G(\sqrt n)$.
+\end{lemma}
+\begin{proof}
+Write $m$ for the number of edges and $\ell=\kappa_G$. The bound is
+immediate if $\ell=0$. If $\ell=m>0$, every singleton cut meets
+every edge. Thus every edge contains every vertex, and $Y_G(2^n)$
+is already a diagonal.
+
+Suppose $0<\ell<m$. The minimum number of edge deletions needed
+to disconnect $G$ is $\ell$. Indeed, deleting all edges crossing
+a cut disconnects $G$, and any disconnecting deletion removes every
+edge crossing the cut of a resulting component. By the theorem of
+Vrana and Christandl~\cite[Theorem 3]{VC}, the line graph of $G$
+admits an orthogonal representation in general position over the integers.
+This gives vectors $c_e\in\mathbb Z^{m-\ell}$, any $m-\ell$ of which
+are linearly independent, with $c_e\cdot c_f=0$ for disjoint edges.
+
+Fix such vectors, put $d=m-\ell$ and let $B_0=\sum_e\|c_e\|_\infty$.
+For symbols $x_e\in\{0,\ldots,q-1\}$ each coordinate of
+$\sum_e c_e x_e$ takes at most $(2B_0+1)q$ values. Thus for some $g$ the fiber $A$
+satisfies
+\[
+ A=\{x:\ \textstyle\sum_e c_e x_e=g\},\qquad |A|\ge a_G q^\ell
+\]
+with $a_G=(2B_0+1)^{-d}$. A vertex sees at least $\ell$ symbols
+by its singleton cut. The at most $d$ missing symbols have independent
+coefficient vectors, since any set of at most $d$ vectors extends
+to a set of size $d$. Thus the visible symbols and $g$ determine
+the missing symbols on $A$. This proves injectivity at each site.
+
+As in the degeneration construction of~\cite{VC}, consider the squared norm
+\[
+ F(x)=\Big\|\sum_e c_e x_e-g\Big\|_2^2 .
+\]
+By orthogonality, each nonzero mixed term involves two edges
+with a common vertex. Assign it to such a vertex. Assign each
+univariate term to a vertex of its edge and the constant term to any
+one vertex. This expresses $F$ as a sum of integer-valued local
+functions. Each has absolute value at most $K_G q^2$ with
+$K_G=4dB_0^2$. Indeed $\|g\|_\infty\le B_0 q$, so for each squared
+coordinate the absolute values of the expanded terms sum to at most
+$(2B_0q)^2$. Since $F$ vanishes precisely on $A$,
+Lemma~\ref{lem:filter} gives
+\[
+ \log Q_{\B}(Y_G(q)^{\otimes r})\ge r\ell\log q+r\log a_G-|V|\log(2rK_G q^2+1).
+\]
+Set $b=\lfloor\sqrt n\rfloor$, $q=2^b$ and $r=\lfloor n/b\rfloor$.
+On each edge of $Y_G(2^n)$ fix the last $n-rb<b$ bits to zero
+and group the others into $r$ symbols of $b$ bits each. This realizes
+the tensor on the left. The unused bits cost less than $\ell b$
+in the leading term. The other losses are $O_G(r)$ and
+$O_G(\log r+b)$, so the total loss is $O_G(\sqrt n)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:extract}]
+For unequal alphabets we decompose the vector $c$ into pieces
+that share a minimizing cut. Write $z(C)=\sum_j z_j\delta_C(I_j)$
+and choose $C_0$ with $c(C_0)=\kappa(c)$. The cone
+\[
+ \{z\ge0:z(C)\ge z(C_0)\ \text{for every } C\}
+\]
+is generated by finitely many nonnegative integer vectors $h_i$.
+Indeed, its intersection with $\sum_j z_j=1$ is a rational polytope.
+Clear denominators at each vertex. The case $c=0$ is immediate,
+so assume $c\ne0$ and write $c=\sum_i\alpha_i h_i$ with $\alpha_i\ge0$.
+
+In $Y^{\otimes n}$ restrict the $j$th alphabet to
+$\sum_i\lfloor n\alpha_i\rfloor h_{i,j}$ independent bits.
+This is possible since the sum is at most $n\log d_j$. For each $i$
+with $\lfloor n\alpha_i\rfloor>0$ form a hypergraph with $h_{i,j}$
+copies of each edge $I_j$, each carrying $\lfloor n\alpha_i\rfloor$
+bits. Its minimum cut is $h_i(C_0)$. Apply Lemma~\ref{lem:uniform}
+to these fixed hypergraphs and multiply the extracted diagonals.
+Since $\sum_i\alpha_i h_i(C_0)=\kappa(c)$, rounding down costs
+only $O_Y(1)$ bits. The finitely many extraction losses sum to
+$O_Y(\sqrt n)$.
+\end{proof}
+
+\subsection{What every spectral point must charge}
+For $\phi\in\Sp_V$ put $p_\phi(I)=\log\phi(D_I(2))$.
+Discarding copies of a label outside a smaller set shows that
+$p_\phi$ is nondecreasing under inclusion. Its values lie in $[0,1]$
+since a one-site label costs zero and the full diagonal costs one.
+The price for an arbitrary alphabet is given by
+\begin{equation}\label{eq:anyd}
+ \log\phi(D_I(d))=p_\phi(I)\log d .
+\end{equation}
+Indeed $D_I(d)^{\otimes n}$ shares a symbol from an alphabet of size
+$d^n$. Bound this size between $2^{\lfloor n\log d\rfloor}$ and
+$2^{\lceil n\log d\rceil}$. Apply monotonicity, divide the prices
+by $n$ and let $n$ tend to infinity.
+
+\begin{corollary}[Domination by one cut distribution]\label{cor:domination}
+For each spectral point $\phi$ there is a probability law $\lambda$ on cuts such that
+\[
+ \sum_{C\in\Cset}\lambda_C\delta_C(I)\le p_\phi(I)
+ \quad\text{for every nonempty }I\subseteq V .
+\]
+For three sites the set of possible pair prices is precisely
+\[
+ 0\le p_{12},p_{13},p_{23}\le1,\qquad p_{12}+p_{13}+p_{23}\ge2 .
+\]
+\end{corollary}
+\begin{proof}
+Take $a_I$ binary labels on each nonempty $I$, with all $a_I$
+nonnegative integers. Apply \eqref{eq:rankbound} and
+Theorem~\ref{thm:extract} to powers of their product. Dividing by
+the exponent and passing to the limit gives
+$\sum_I a_I p_\phi(I)\ge\min_C\sum_I a_I\delta_C(I)$.
+By homogeneity and continuity this holds for all real $a_I\ge0$.
+
+If $p_\phi$ lay outside the convex hull of the cut vectors plus
+the nonnegative orthant, strict separation would reverse this
+inequality for some $a$. The separating vector must be nonnegative
+since the set contains every positive coordinate ray from each
+of its points. This proves the domination.
+
+For two sites the sole pair price is one. On three sites each cut
+separates two pairs, so the three prices sum to at least two.
+Conversely, assign weight $1-p_{jk}$ to the cut isolating $i$,
+for each $\{i,j,k\}=\{1,2,3\}$. Assign the remaining weight
+$\sum p_{ij}-2$ to the partition into singletons.
+Theorem~\ref{thm:label} gives the prescribed prices.
+\end{proof}
+
+\section{The cost of one common label}\label{sec:metric}
+What is the least cost per bit of sharing a long string among the vertices of a
+graph? For a string of $n$ bits, each cut must have capacity at least $n$. We show
+that these inequalities determine the asymptotic cost.
+
+Let $G=(V,E)$ be a connected undirected graph. For now, every vertex receives the
+label. A wire on edge $e$ with alphabet size $d_e$ costs $l_e\log d_e$, where
+$l_e>0$. The cost of a wire product is $\sum_e l_e\log d_e$. Combine parallel
+wires by taking the product of their alphabets, and set $d_e=1$ on unused edges.
+
+For a fixed alphabet, sending the label along every edge of a spanning tree gives
+a finite upper bound on the cost. Since $l_e>0$, only finitely many tuples
+$(d_e)_e$ meet this bound. The minimum is therefore attained.
+
+Write $\partial C$ for the edges crossing a cut $C$. Let $\tau_G$ be the common
+value of the following linear programs.
+\begin{equation}\label{eq:LP}
+\begin{aligned}
+ \tau_G&=\min_{x\ge0}\ \sum_{e\in E}l_e x_e
+ &&\text{subject to }\sum_{e\in\partial C} x_e\ge1 &&(C\in\Cset)\\
+ &=\max_{w\ge0}\ \sum_{C\in\Cset}w_C
+ &&\text{subject to }\sum_{C:\,e\in\partial C}w_C\le l_e &&(e\in E).
+\end{aligned}
+\end{equation}
+Both programs are feasible, so linear programming duality gives equality and
+attainment. The primal assigns capacities to the edges. The dual assigns weights
+to cuts so that the price of a bit on each edge $e$ is at most $l_e$.
+
+\begin{theorem}[Wire cost and number of terms]\label{thm:capacity}
+Let $C_G(n)$ be the minimum cost of a wire product on $G$ admitting $D(2^n)$ as a
+local image. Then
+\begin{equation}\label{eq:cost}
+ n\tau_G\ \le C_G(n)\le n\tau_G+O_G(\sqrt n).
+\end{equation}
+Suppose a union of $R$ local images of wire products on $G$ approximates $D(2^n)$
+with positive recall $p$ and precision $s$. If each wire product costs at most
+$B$, then
+\begin{equation}\label{eq:trade}
+ B+\tau_G\log(R/(ps))\ge n\tau_G .
+\end{equation}
+For $0\le\rho\le1$, allow at most $2^{\lfloor\rho n\rfloor}$ terms and take $B$ to
+be the largest cost of a term. The minimum asymptotic cost $B/n$ is
+$(1-\rho)\tau_G$, both for exact output and for approximations with
+$-\log(ps)=o(n)$.
+\end{theorem}
+\begin{proof}
+Apply Theorem~\ref{thm:robust} with optimal dual weights. Their total mass is
+$\tau_G$, so the common label has price $n\tau_G$. The dual constraints bound the
+price of each wire product by $B$. This proves \eqref{eq:trade} and, on setting
+$R=p=s=1$, the lower bound for $C_G(n)$.
+
+For the upper bound choose an optimal vertex $x$ of the primal. The optimal face
+is bounded and the constraints are rational, so we may take $x$ rational even when
+the costs are real. Choose a common denominator $a\in\N$ and replace each edge $e$
+by $a x_e$ copies. The resulting multigraph has minimum cut at least $a$.
+
+Give each copy $t$ bits. By Lemma~\ref{lem:uniform} we can extract a common label
+whose alphabet has logarithmic size at least $at-K\sqrt t$ for a constant $K$
+depending only on the multigraph. Take $t=\lceil n/a+c\sqrt n\rceil$ with $c$
+sufficiently large for this fixed instance. The alphabet then has at least $2^n$
+symbols. Retain exactly $2^n$ of them. The total cost is
+$at\tau_G=n\tau_G+O_G(\sqrt n)$.
+
+Finally, for each prefix of $\lfloor\rho n\rfloor$ bits use one term that fixes
+the prefix and shares the remaining suffix by the preceding construction. An empty
+suffix costs $C_G(0)=0$. The union gives the exact diagonal. Dividing
+\eqref{eq:trade} by $n$ gives the matching asymptotic lower bound even when
+$-\log(ps)=o(n)$.
+\end{proof}
+
+\subsection{A tree description of the optimum}
+Let $(V,d)$ be a finite metric space. Write $\tau(V,d)$ for the value of
+\eqref{eq:LP} on the complete graph with edge costs $d(u,v)$. We can represent an
+optimal family of cut weights by a single tree.
+
+We regard a finite tree $\mathcal T$ with assigned edge lengths as a metric space
+that includes the interiors of its edges. A map $f:V\to\mathcal T$ may send
+several sites to the same point. Write $[f(V)]$ for the smallest subtree
+containing the images and $|[f(V)]|$ for its length.
+
+\begin{theorem}[Dominated trees and auxiliary sites]\label{thm:metric}
+The maximum length of the subtree spanned by the images of a
+distance-nonincreasing map is
+\begin{equation}\label{eq:tree}
+ \tau(V,d)=\max_{\mathcal T,f}\big\{|[f(V)]|:
+ d_{\mathcal T}(f(u),f(v))\le d(u,v)\text{ for every }u,v\in V\big\}.
+\end{equation}
+The bounds \eqref{eq:cost} and \eqref{eq:trade} for the terminal set $V$ continue
+to hold if we allow finitely many auxiliary sites in a common ambient metric
+extending $d$. The auxiliary sites have no output requirement. Each term may use
+its own finite set of auxiliary sites. When the sites vary, take the infimum over
+their choices.
+\end{theorem}
+\begin{proof}
+Subdivide $[f(V)]$ at the terminal images. Removing an edge of positive length
+partitions the terminals into two nonempty sets. Assign the length of the edge to
+this cut, adding weights when cuts coincide. The weights have total mass
+$|[f(V)]|$. A pair of terminals pays for exactly the edges on the path between its
+images, so the distance bound makes these weights dual feasible.
+
+Conversely, fix a terminal $r$ and represent each cut by its side $A$ that
+excludes $r$. Among optimal dual solutions choose one maximizing
+$\sum_A w_A|A|^2$. Such a solution exists by compactness. Suppose two sets $A,B$
+of positive weight intersect and neither contains the other. Subtract
+$\eta=\min(w_A,w_B)$ from each weight and add $\eta$ to each of the weights of
+$A\cap B$ and $A\cup B$. Both are nonempty sides excluding $r$. By submodularity
+of the cut indicator of each edge, no pair price increases. The total mass is
+unchanged, but the secondary objective increases by
+$2\eta|A\setminus B||B\setminus A|$, a contradiction.
+
+Thus any two sides of positive weight are nested or disjoint. Adjoin $V$ as the
+root and join each such side $A$ to its smallest strict superset by an edge of
+length $w_A$. Place each terminal at the smallest set containing it. The edge from
+$A$ to its parent separates precisely $A$ from its complement. Hence every edge
+belongs to the spanning subtree and each pair distance equals its dual price. This
+proves \eqref{eq:tree}.
+
+We next extend the placement to an auxiliary site $z$ without enlarging the tree.
+For each site $u$ already placed, take the closed ball of radius $d(z,u)$ about
+$f(u)$ in the spanning subtree. These balls meet pairwise since
+$d_{\mathcal T}(f(u),f(v))\le d(u,v)\le d(u,z)+d(z,v)$.
+A finite family of pairwise intersecting closed subtrees has a common point. To
+see this, root the tree and mark the point of each subtree nearest the root.
+Choose a mark farthest from the root. For any other subtree, the path from the
+root to a point of intersection with the chosen subtree passes through both marks.
+The chosen mark therefore belongs to both subtrees. Place $z$ at the common point
+and repeat.
+
+For a union of images, extend the same terminal placement separately for each
+term. Give auxiliary sites in different terms distinct names and use fixed symbols
+at sites absent from a term. No wire joins auxiliary sites belonging to different
+terms. Subdivide the tree at the new images and again add weights for repeated
+cuts. Every edge still separates terminals. Thus the label shared by the
+terminals, with fixed symbols elsewhere, has price $n\tau(V,d)$, and the price of
+each wire is at most its metric cost. Theorem~\ref{thm:robust} gives the lower
+bounds. The construction on the terminals alone gives the upper bound.
+\end{proof}
+
+\begin{corollary}[The Held--Karp bound]\label{cor:HK}
+For $|V|\ge3$, the Held--Karp subtour relaxation for the metric traveling salesman
+problem has value $2\tau(V,d)$.
+\end{corollary}
+\begin{proof}
+We prove the special case of the parsimonious property that we
+need~\cite[Theorem~6]{GB}. Among optimal capacity vectors choose $x$ minimizing
+$\sum_e x_e$. Suppose the total capacity incident to a vertex $v$ exceeds one. If
+a single edge carries all this capacity, we can reduce it slightly since every cut
+it crosses has capacity greater than one.
+
+Otherwise choose any two distinct neighbors $i,j$ of $v$ joined to it by edges of
+positive capacity. Subtract $\epsilon$ from the capacities of $vi$ and $vj$ and
+add $\epsilon$ to that of $ij$. The triangle inequality ensures that the cost does
+not increase, and the total capacity decreases. Only cuts separating $v$ from both
+$i$ and $j$ lose capacity, each by $2\epsilon$. Since there are finitely many
+cuts, the choice of $x$ implies that some such cut is tight.
+
+Fix $i$. For each other neighbor $j$ with $x_{vj}>0$, choose a tight cut as above
+and take the side containing $i,j$. The union of these sides is tight. Indeed, at
+each union the intersection contains $i$ and the union excludes $v$. Both cuts
+thus have capacity at least one, and submodularity bounds the sum of their
+capacities by two. The final union separates $v$ from every neighbor joined to it
+by a positive capacity edge. Its cut has capacity greater than one, a
+contradiction. The singleton constraints now give incident capacity exactly one at
+every vertex.
+
+Doubling $x$ gives degree two at each vertex and capacity at least two across
+every nontrivial cut. Each doubled edge capacity is at most one, by applying the
+cut constraint to the set of its two endpoints. Conversely, halving any feasible
+subtour solution gives a feasible solution to \eqref{eq:LP}.
+\end{proof}
+
+For a tree metric the realizing tree itself supplies the dual weights. If the
+branch points are available as auxiliary sites, put one bit on each edge of the
+subtree spanning the recipients and impose equality at every vertex of that
+subtree. This attains the optimum even for one bit. For several labels use the
+subtree spanned by the recipients of each label. The same tree cuts charge each
+label the length of its subtree times the logarithm of its alphabet size. Their
+sum is therefore the exact minimum cost of realizing all the labels together.
+
+\section{Sharpness in the Euclidean plane}\label{sec:planar}
+Place the sites at distinct points of the plane and give each edge of the complete
+graph its Euclidean length as cost. By Theorems~\ref{thm:crofton}
+and~\ref{thm:metric}, the cuts obtained by projecting onto lines give a dual value
+equal to half the perimeter of the convex hull. When can another choice of cuts
+give a larger value?
+
+\begin{theorem}[Planar equality criterion]\label{thm:boundary}
+For noncollinear sites, $\tau(V,d)=\Delta(V)$ if and only if every site lies on
+the boundary of the convex hull of $V$. For collinear sites equality always holds.
+\end{theorem}
+\begin{proof}
+For collinear sites give each segment between consecutive sites capacity one. Its
+contribution to the cost is its length, so the total cost is $\Delta(V)$. For
+noncollinear sites on the boundary, join the sites in cyclic order and give each
+edge capacity $1/2$. Every nontrivial cut crosses this cycle at least twice. Again
+the cost is $\Delta(V)$.
+
+Conversely, assume equality for a noncollinear set and fix an optimal capacity
+vector $x$. Write $f(A)=\sum_{i\in A,j\notin A}x_{ij}$. If a line strictly
+separates a nonempty proper subset $A$ from its complement, then $f(A)=1$. Indeed,
+an open set of lines gives the same cut, so the cut has positive weight in the
+planar integral. The integral charges each pair its distance. Equality of the
+primal and dual values forces every cut of positive weight to be tight.
+
+List the sites on a maximal straight side of the hull in order as
+$v_0,\ldots,v_t$, including both corners. A line can strictly separate any
+nonempty prefix or suffix of this list, including the whole side, from all
+remaining sites. To see this, tilt a supporting line slightly in either direction.
+Finiteness gives a positive gap between the side and the other sites in the normal
+projection. A small tilt orders the projections on the side while preserving this
+gap.
+
+Let $d_i^x=\sum_{u\ne v_i}x_{uv_i}$. Subtracting the tight cut equations for
+successive prefixes, and then for successive suffixes, gives
+\[
+ d_i^x=2\sum_{j<i}x_{v_i v_j}\quad(i\ge1),\qquad
+ d_i^x=2\sum_{j>i}x_{v_i v_j}\quad(i\le t-1).
+\]
+At a site strictly between the two corners, each sum accounts for half the
+incident capacity. The two sets of neighbors are disjoint, so all incident
+capacity lies along the side. At a corner the singleton cut is tight, and half the
+unit capacity lies along each of the two incident sides. Thus no edge of positive
+capacity joins a boundary site to an interior site. If there were any interior
+sites, the cut separating them from the boundary would have capacity zero.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.89cm,y=.89cm]
+\foreach \k/\t in {0/0,4.7/1,9.4/2}{
+\begin{scope}[shift={(\k,0)}]
+\coordinate (A) at (0,0);\coordinate (B) at (3,0);\coordinate (C) at (1.5,2.598);
+\coordinate (D) at (1.5,.866);
+\ifnum\t=2
+\coordinate (O) at (1.5,1.10);
+\foreach \i in {A,B,C}{\draw[sage,line width=1.15pt] (O)--(\i);}
+\draw[clay,line width=1.6pt] (O)--(1.5,.50);
+\fill[clay] (1.5,.50) circle (2.6pt);
+\draw[fill=white,draw=sage] (O) circle (2pt);
+\node[below,font=\small] at (1.5,-.16) {Dual tree};
+\else
+\draw[sage,line width=1.15pt] (A)--(B)--(C)--cycle;
+\ifnum\t=1
+\foreach \i in {A,B,C}{\draw[clay,thick] (D)--(\i);}
+\fill[clay] (D) circle (2.6pt);
+\node[below,font=\small] at (1.5,-.16) {Six edges at $1/3$};
+\else
+\node[below,font=\small] at (1.5,-.16) {Three edges at $1/2$};
+\fi\fi
+\foreach \i in {A,B,C}{\fill[ink] (\i) circle (2.6pt);}
+\end{scope}}
+\end{tikzpicture}
+\caption{\label{fig:2}An equilateral triangle before and after adding its centroid
+as a recipient. The dual tree on the right is schematic. Each of its three outer
+arms has length $1/2$, and the arm to the centroid has length $1/\sqrt3-1/2$.}
+\end{figure}
+
+\begin{example}[Adding the centroid]
+The optimum for a unit equilateral triangle is $3/2$. Add the centroid as a fourth
+recipient and give each of the six edges capacity $1/3$. Each singleton cut has
+capacity one and each cut into two pairs has capacity $4/3$. The total cost is
+$1+1/\sqrt3$. For the dual, assign weight $1/2$ to each cut isolating a corner and
+$1/\sqrt3-1/2$ to the cut isolating the centroid. These weights reproduce every
+pair distance and certify
+\[
+ \tau=1+1/\sqrt3>3/2=\Delta(V).
+\]
+The planar cuts and the tree cuts thus agree on every pair and give different
+prices for a bit shared by all four sites.
+\end{example}
+
+\subsection{An elementary cycle construction}
+For sites on the boundary, a direct construction on a cycle attains the asymptotic
+optimum without the orthogonal representation theorem. The idea is to make the
+edge labels form an arithmetic progression whose first term and common difference
+are recoverable at every vertex.
+
+Fix positive integers $r,L$. On a cycle of length $k\ge3$, let the successive
+edges carry vectors $x_0,\ldots,x_{k-1}$ in $\{0,\ldots,kL-1\}^r$. Put
+$U=\{0,\ldots,L-1\}^r$ and choose a largest subset $S\subseteq U$ of constant
+squared norm. The squared norm takes at most $1+r(L-1)^2$ values, so
+$|S|\ge L^r/(1+r(L-1)^2)$. This is the sphere argument in Behrend's
+construction~\cite{Behrend}.
+
+We want $x_i=a+i b$ for some $(a,b)\in U\times S$. For $1\le i\le k-1$, the vertex
+incident to $x_{i-1}$ and $x_i$ tests that $b_i=x_i-x_{i-1}\in S$ and
+$x_i-i b_i\in U$. The remaining vertex checks that $b_0=(x_{k-1}-x_0)/(k-1)\in S$
+and $x_0\in U$. We use ordinary integer coordinates, so the last test of
+membership in $S$ includes divisibility by $k-1$. Telescoping gives
+\[
+ b_0=\frac{1}{k-1}\sum_{i=1}^{k-1} b_i .
+\]
+Since all $b_i$ have the same squared norm, expanding the squares gives
+$\sum_{i=1}^{k-1}\|b_i-b_0\|^2=0$. Thus every vertex recovers the same
+$(a,b)=(x_0,b_0)$. Conversely every pair in $U\times S$ gives an accepted
+progression.
+
+Each edge carries at most $r\log(kL)$ bits. The logarithm of the common alphabet
+size is at least $2r\log L-\log(1+r(L-1)^2)$. Take $r=\lceil\sqrt n\rceil$ and
+$L=2^{\lceil n/(2r)\rceil+2}$. For $r\ge2$ this lower bound is at least
+\[
+ 2(r-1)\log L-\log r\ \ge\ n+3r-4-\log r\ \ge\ n,
+\]
+since $1+r(L-1)^2\le rL^2$ and $n/r\le r$. Each edge then carries at most
+$n/2+(3+\log k)r$ bits. For $n=1$ we have $r=1$, $L=8$ and
+$|U\times S|=8$, so this case also works. Retain any $2^n$ common symbols.
+
+Now fix a product $Y$ in the plane. Suppose that each noncollinear $I_j$ lies on
+the boundary of its own convex hull. For $d_j>1$ and $|I_j|\ge2$, share
+$\lceil n\log d_j\rceil$ bits on the boundary cycle, or along a path for collinear
+sites, and retain $d_j^n$ symbols. Singleton and unit factors cost zero. Taking
+the tensor product realizes $\powers{Y}{n}$ at cost
+$n\sum_j\Delta(I_j)\log d_j+O_Y(\sqrt n)$ for the fixed placement. The same
+Euclidean cut measure gives the matching lower bound for all labels together, even
+when their polygons differ and their edges cross.
+
+\section{Prices beyond partitions}\label{sec:limits}
+For a product of shared labels, a partition charges each label once if it meets
+two or more blocks. What if several groups of sites must each recover the same
+label? We construct spectral points that count how many times the label must be
+recovered in a hierarchy of groups. We begin with a limitation of partition prices
+already visible on two sites.
+
+\subsection{A two-site example}
+Let $T=\{(i,j)\in[3]^2:i\ne j\}$ and let $\pi$ be the unique cut. Every rectangle
+in $T$ has at most two entries. For $X$ uniform on the six entries, any rectangle
+witness $W$ therefore satisfies $\HH(X\mid W)\le1$, giving
+$h_\pi(T,\mu_X)\ge\log 6-1$. Conversely the three rows cover $T$, and specifying
+the row costs at most $\log3$ under any input law. Thus $\Phi_\pi(T)=3$. To see
+how much of a diagonal one can extract, we compute
+\begin{equation}\label{eq:neq}
+ Q_{\B}(\powers{T}{n})=2^n .
+\end{equation}
+The entries $(1,2),(2,1)$ form an induced matching, and its $n$-fold product gives
+the lower bound. For the upper bound take the real matrix $M_{ij}=i-j$. It has
+support $T$ and rank two. An induced matching in $\powers{T}{n}$ selects a
+submatrix of $M^{\otimes n}$ that is diagonal and nonsingular after permuting
+columns. Its order is at most $2^n$. This argument uses rank only to bound the
+size of an induced matching and places no rank condition on the local maps. The
+partition bound alone would give $3^n$.
+
+\subsection{Extending spectral points}
+A relation is \emph{free} if any two distinct entries differ in at least two
+coordinates. Equivalently, every nonempty sitewise box in the relation is a
+singleton. Free relations, including the empty relation, form a subsemiring under
+$\oplus,\otimes$. In particular, a product of shared labels is free if $|I_j|\ge2$
+for every $j$. We will construct spectral points on this subsemiring and use the
+following lemma to extend them to all Boolean tensors.
+
+\begin{lemma}[Extension from a subsemiring]\label{lem:extension}
+Let a subsemiring contain all diagonal tensors and carry the inherited order.
+Every spectral point on it is the restriction of a member of $\Sp_V$.
+\end{lemma}
+\begin{proof}
+This is the spectral extension theorem \cite[Theorem 4.16]{WZ}, applied to
+the nonempty tensors and extended by zero. We give the argument with zero
+included to indicate where the inherited order enters.
+Taking one representative $T$ of each isomorphism class, we obtain $\Sp_V$ as a
+closed subset of the compact product $\prod_T[0,|T|]$. By duality \cite[Corollary
+2.4]{Zuiddam}, the inequality $\phi(A)\le\phi(B)$ holds for every $\phi\in\Sp_V$
+if and only if
+\[
+ A^{\otimes n}\Loc D(r_n)\otimes B^{\otimes n}
+ \quad\text{for some positive integers }r_n=2^{o(n)}.
+\]
+Section~\ref{sec:algebra} verifies the preorder hypotheses. The bounds by
+diagonals also hold in the subsemiring. If $A,B$ belong to it, both sides of the
+displayed comparison belong to it as well, and the inherited order preserves the
+comparison. Applying a spectral point $\psi$ of the subsemiring and taking $n$th
+roots gives $\psi(A)\le r_n^{1/n}\psi(B)$. Letting $n$ tend to infinity gives
+$\psi(A)\le\psi(B)$.
+
+Suppose $\psi$ lies outside the image of the restriction map. This image is
+compact, so some finite list $T_1,\ldots,T_m$ of elements of the subsemiring
+separates $\psi$ from the image. In these coordinates choose an open ball with
+rational center and rational squared radius containing the vector of $\psi$ and
+disjoint from the projected image. Membership in the complement of the ball is a
+polynomial inequality with rational coefficients. Clear denominators and move
+terms with negative coefficients to the other side. Since spectral points preserve
+sums, products and numerals, the inequality now reads $\phi(A)\le\phi(B)$ for two
+expressions $A,B$ in the $T_i$ and diagonal tensors. Every $\phi\in\Sp_V$
+satisfies it and $\psi$ violates it, contradicting the preceding paragraph.
+\end{proof}
+
+\subsection{Entropy on rooted trees}
+Let $\mathcal L$ be a finite rooted tree with $k\ge1$ leaves. Assign each site to
+one node and write $G_v$ for the group of sites at $v$. Each leaf group must be
+nonempty, and internal groups may be empty. Let $A_v$ be the union of the groups
+in the subtree rooted at $v$ and put $B_v=A_v\setminus G_v$. For a random entry
+$X$, charge each group the entropy of its symbols given all symbols at its strict
+descendants. Dividing the total by the number of leaves gives
+\begin{equation}\label{eq:treeent}
+ F_{\mathcal L}(X)=\frac1k\sum_{v\in\mathcal L}\HH(X_{G_v}\mid X_{B_v}).
+\end{equation}
+The metric tree of Theorem~\ref{thm:metric} carries edge lengths. Here the
+descendant relation alone specifies the conditioning in each summand.
+
+\begin{theorem}[Conditional entropy prices]\label{thm:tc}
+For a nonempty free tensor $T$, define
+\[
+ \Psi_{\mathcal L}(T)=2^{\max_{\mu\in\Prob(T)}F_{\mathcal L}(X_\mu)},\qquad X_\mu\sim\mu .
+\]
+Set $\Psi_{\mathcal L}(0)=0$. Then $\Psi_{\mathcal L}$ is a spectral point of the
+free subsemiring and extends to a member of $\Sp_V$. For $|I|\ge2$ the price of
+one bit shared on $I$ is
+\begin{equation}\label{eq:lowest}
+ p_{\mathcal L}(I)=\frac1k
+ \big|\{v:G_v\cap I\ne\varnothing,\ B_v\cap I=\varnothing\}\big| .
+\end{equation}
+\end{theorem}
+\begin{proof}
+To prove monotonicity we rewrite the sum of conditional entropies using total
+correlation. For random variables $Z_i$, the quantity
+$\TC((Z_i)_i)=\sum_i\HH(Z_i)-\HH((Z_i)_i)$ is the relative entropy of their joint
+law with respect to the product of its marginals. Separate deterministic maps send
+the latter distribution to the product of the new marginals. By data processing
+these maps cannot increase total correlation.
+
+At each node the summand in \eqref{eq:treeent} is $\HH(X_{A_v})-\HH(X_{B_v})$. For
+an internal node $v$ the sets $A_u$ of its children partition $B_v$. Grouping each
+nonroot subtree entropy with the negative term at its parent gives
+\begin{equation}\label{eq:tc}
+ k F_{\mathcal L}(X)=\HH(X)+
+ \sum_{v\ \mathrm{internal}}\TC\big((X_{A_u})_{u\ \mathrm{child\ of}\ v}\big).
+\end{equation}
+
+Suppose $S=L(T)$ with $S,T$ nonempty and free. Give $Y$ any law on $S$. For every
+output choose a single preimage, obtaining a random entry $X$ of $T$. For each
+selected entry of $T$, the local maps produce a nonempty sitewise box in $S$,
+hence a singleton. Each input symbol that occurs in a selected entry therefore
+determines its output at that site. Thus $X$ and $Y$ determine each other, so
+$\HH(X)=\HH(Y)$. The total correlations in \eqref{eq:tc} can only decrease, which
+proves monotonicity.
+
+For products, conditional subadditivity gives
+\[
+ \HH(X_G,Y_G\mid X_B,Y_B)
+ \le\HH(X_G\mid X_B)+\HH(Y_G\mid Y_B)
+\]
+at each node, with equality for independent maximizing inputs. In a direct sum the
+tag contributes its entropy once at every leaf. At every internal node the
+conditioning already reveals the tag through a descendant leaf. Dividing by $k$
+leaves one copy of the tag entropy. Maximizing over the tag law gives direct-sum
+additivity as in Theorem~\ref{thm:spectral}. The unit has value one, so
+Lemma~\ref{lem:extension} gives the extension.
+
+A bit shared on $I$ contributes at $v$ precisely when the group there sees the bit
+and no strict descendant sees it. At each such node its contribution is at most
+one, with equality for a uniform bit. This proves \eqref{eq:lowest}.
+Multiplicativity gives the prices of products of shared labels.
+\end{proof}
+
+The restriction to free tensors is essential in this construction. A local map
+from the unit can produce a fair bit at a single leaf site. Applying
+\eqref{eq:treeent} to this output would increase the value from zero to $1/k$.
+Lemma~\ref{lem:extension} guarantees an extension while leaving its values on
+general relations unspecified.
+
+\subsection{Pair prices outside the cut cone}
+Every spectral point induces a pseudometric on pairs. To obtain a wire between the
+outer endpoints of two incident wires, test equality at their common site and
+discard the symbol there. Monotonicity gives the triangle inequality. The cut cone
+consists of all nonnegative linear combinations of the pair separation indicators
+of cuts. By Theorem~\ref{thm:label} the rescaled partition prices on pairs fill
+this cone. Indeed, each partition contributes half the sum of the cuts isolating
+its blocks, and cuts themselves are partitions.
+
+\begin{proposition}[Five sites]\label{prop:spindle}
+Some Boolean spectral points have pair prices outside the cut cone. There exist
+products of wires $S,T$ satisfying $\PhiL(S)\ge\PhiL(T)$ for every partition
+mixture, yet any union of $R$ local images of $S^{\otimes n}$ equal to
+$T^{\otimes m}$ must satisfy
+\[
+ 2n+\log R\ge 7m/3 .
+\]
+\end{proposition}
+\begin{proof}
+Take a tree with three leaves carrying the groups $\{1\},\{2\},\{3\}$ and a root
+carrying $\{4,5\}$. By \eqref{eq:lowest} each pair of leaves has price $2/3$ and
+every other pair has price $1/3$. Put $b=(1,1,1,-1,-1)$. For a cut $C$ with side
+$A$ we have
+\[
+ \sum_{i<j} b_i b_j\delta_C(\{i,j\})=b(A)(1-b(A))\le0,\qquad b(A)=\sum_{i\in A}b_i ,
+\]
+since $b(A)$ is an integer. Replacing the cut indicators by the tree prices gives
+$2+1/3-2=1/3>0$.
+
+Let $S$ have one binary wire on each of the six pairs of opposite signs and $T$
+one on each of the four pairs of equal signs. The cut inequality gives the
+partition comparisons by linearity. Theorem~\ref{thm:tc} gives prices $2$ for $S$
+and $7/3$ for $T$. Applying \eqref{eq:union} to the extended spectral point gives
+the claimed bound.
+\end{proof}
+
+The two graphs form the three-leaf odd spindle of multiflow theory \cite{CFW}. The
+argument above applies to arbitrary local relations.
+
+There are also metrics that no spectral point realizes. In Section~3 of \cite{BH},
+Braverman and He construct a graph with 182 sites and 744 physical edges, each
+carrying one nine-valued symbol. Their local tests realize 166 independent
+equalities between terminal pairs at graph distance at least five. Quantifying
+over the physical symbols and retaining the terminal symbols gives precisely the
+local image in \eqref{eq:local}, by completeness and soundness of the tests.
+
+By \eqref{eq:anyd}, the sum of the prices on the demand pairs can be at most the
+sum on the physical edges, after canceling a common factor $\log 9$. The
+normalized metric $d(u,v)=\min\{\operatorname{dist}(u,v),5\}/5$ violates this
+inequality. Each demand costs one and each physical edge costs $1/5$, giving
+$166>744/5$. We use only the nondeterministic certificate construction of that
+preprint. The order in which messages are sent plays no role.
+
+\section{Simultaneous labels and exact conversion rates}\label{sec:hier}
+Suppose every partition gives the source at least the price of the target. How
+many copies of the target can one obtain per copy of the source? In the examples
+below this rate tends to zero with the height of a tree. The conditional entropy
+prices give the exact rate.
+
+Take a perfect $q$-ary tree $\mathcal L$ of height $h\ge1$, with $q\ge2$ and
+$k=q^h$ leaves. The leaves have height zero. Place one site at each node and a
+second site at the root. Group the two root sites together in \eqref{eq:treeent}.
+For a leaf $i$, write $P_i$ for the sites on its path to the root, including both
+root sites. Let $V_j$ be the set of sites at height at least $j$.
+
+In the source each leaf shares one bit with all its ancestors. In the target all
+sites share one bit, and at each successive level the sites that remain share a
+further string of bits. More precisely, put
+\begin{equation}\label{eq:hier}
+ S=\bigotimes_{i=1}^k D_{P_i}(2),\qquad
+ T=\bigotimes_{j=0}^h D_{V_j}(2^{w_j}),\qquad
+ w_0=1,\quad w_j=q^j-q^{j-1}\ (j\ge1).
+\end{equation}
+The labels up to level $j$ carry $\sum_{\ell=0}^j w_\ell=q^j$ bits. Taking $j=h$
+shows that $T$ has $2^k$ true entries, as does $S$. Placing two sites at the root
+ensures that even the label at level $h$ is shared.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.82cm,y=.86cm]
+\foreach \a in {0,7}{
+\begin{scope}[shift={(\a,0)}]
+\foreach \i/\x/\y in {r/2.4/2.6,a/1.2/1.3,b/3.6/1.3,c/0/0,d/1.6/0,e/3.2/0,f/4.8/0}{\coordinate (\i) at (\x,\y);}
+\draw[line,line width=1.3pt] (c)--(a)--(r)--(b)--(f) (d)--(a) (e)--(b);
+\ifnum\a=0
+\draw[sage,line width=1.6pt] (c)--(a)--(r);
+\foreach \i/\t in {c/a,d/b,e/c,f/d,a/ab,b/cd,r/abcd}
+{\node[fill=tint,rounded corners=2pt,inner sep=3pt] at (\i) {$\t$};}
+\node[font=\small,mid] at (2.4,-.66) {Source views};
+\else
+\foreach \i/\t in {c/u,d/u,e/u,f/u,a/uv,b/uv,r/uv wz}
+{\node[fill=mist,rounded corners=2pt,inner sep=3pt] at (\i) {$\t$};}
+\node[font=\small,mid] at (2.4,-.66) {Target views};
+\fi
+\end{scope}}
+\end{tikzpicture}
+\caption{\label{fig:3}The case $q=h=2$. The two root sites are drawn together. On
+the left each leaf bit appears along its path to both root sites. On the right
+every site sees $u$, the two sites at height one and the two root sites also see
+$v$, and the root sites alone see $w,z$.}
+\end{figure}
+
+\begin{theorem}[An unbounded gap for partition tests]\label{thm:gap}
+Every partition functional satisfies $\PhiL(S)\ge\PhiL(T)$. The maximum asymptotic
+number of target copies per source copy under exact local conversion, even
+allowing a union of $2^{o(n)}$ local images of $S^{\otimes n}$, is
+\begin{equation}\label{eq:hierate}
+ \gamma=\frac{1}{1+h(1-1/q)} .
+\end{equation}
+For integers $n,m\ge0$, let $R(n,m)$ be the least number of local images of
+$S^{\otimes n}$ whose union is $T^{\otimes m}$, with the zeroth tensor power taken
+to be the unit. Then
+\begin{equation}\label{eq:unionhier}
+ 0\le\log R(n,m)-
+ \max\left\{0,\ \max_{0\le j\le h}
+ q^j\big[(1+(h-j)(1-1/q))m-n\big]\right\}
+ \le \sum_{\ell=0}^h q^\ell .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Fix a nontrivial partition and let $j$ be the largest height for which the
+partition splits $V_j$. It splits exactly the sets $V_0,\ldots,V_j$, so the target
+price is $\sum_{\ell\le j}w_\ell=q^j$. If the two root sites lie in distinct
+blocks, the partition splits every path. If they lie in one block, some site of
+height at least $j$ lies outside it. At least $q^j$ paths pass through this site
+and hence split. By Theorem~\ref{thm:label} the source price is at least the
+target price for each partition and hence for every mixture.
+
+To bound $R(n,m)$ from below, fix $0\le j\le h$. Contract each subtree rooted at
+height $j$ to a leaf carrying all sites of that subtree. The resulting tree has
+$k/q^j$ leaves. Each source path contributes at just one of these leaves in
+\eqref{eq:lowest}. Each target bit at level $\ell\le j$ contributes at every leaf.
+For $\ell>j$ it contributes at precisely the $k/q^\ell$ nodes of height $\ell$ in
+the original tree. By Theorem~\ref{thm:tc} the source and target prices are thus
+\[
+ q^j,\qquad \sum_{\ell\le j}w_\ell+
+ \sum_{\ell>j}w_\ell q^{j-\ell}
+ =q^j[1+(h-j)(1-1/q)] .
+\]
+Let $\psi$ be the spectral point of Theorem~\ref{thm:tc}. By
+\eqref{eq:union}, $T^{\otimes m}$ is a local image of the direct sum of
+$R(n,m)$ copies of $S^{\otimes n}$. Both tensors are free, so
+$\psi(T)^m\le R(n,m)\psi(S)^n$ already on the free subsemiring. Taking logarithms and maximizing over $j$
+gives the lower bound in \eqref{eq:unionhier}. At $j=h$ the contracted tree
+consists of a single leaf.
+
+For the upper bound, we choose some target bits to fix in each image and encode
+the rest on the paths. At level $\ell$ there are $M_\ell=mw_\ell$ bits. Fix
+$t_\ell$ of them and let the other $a_\ell=M_\ell-t_\ell$ bits vary. In each
+subtree of height $\ell$ we distribute the $a_\ell$ bits among its $q^\ell$ paths.
+First allow real lengths and minimize $\sum_\ell t_\ell$ subject to
+\begin{equation}\label{eq:alloc}
+ 0\le t_\ell\le M_\ell,\qquad
+ \sum_{\ell=0}^h a_\ell/q^\ell\le n .
+\end{equation}
+Fixing one bit at level $\ell$ saves $q^{-\ell}$ bits per path. The saving is
+largest at the leaves. To verify optimality, observe that for each $j$,
+\[
+ \sum_\ell t_\ell\ge
+ \sum_{\ell\le j}M_\ell+q^j\sum_{\ell>j}M_\ell/q^\ell-q^j n .
+\]
+Indeed, multiply the capacity constraint by $q^j$ and use $a_\ell\ge0$ for
+$\ell<j$ and $t_\ell\ge0$ for $\ell>j$. If all bits fit, the minimum is zero.
+Otherwise fix bits in order of increasing level until the constraint holds with
+equality. If this procedure stops at level $j$, then $a_\ell=0$ for $\ell<j$ and
+$t_\ell=0$ for $\ell>j$. The displayed bound is then tight. Substituting the
+values of $M_\ell$ gives the maximum in \eqref{eq:unionhier}.
+
+Round each $a_\ell$ down to a multiple of $q^\ell$. This increases the number of
+fixed bits by at most $\sum_\ell q^\ell$. Divide the variable string at level
+$\ell$ into $q^\ell$ equal parts. In each subtree of height $\ell$, place one part
+on each path, using the same leaf order in every subtree. By \eqref{eq:alloc} each
+path uses at most $n$ bits. Every site at height at least $\ell$ sees all the
+paths of some subtree of height $\ell$ and can reconstruct the string.
+
+A root site sees every path. Require it to reject unless all copies of each string
+agree. This guarantees consistency at the other sites. Conversely each choice of
+the variable bits gives an accepted input by the construction, with any unused
+positions set to zero. Taking one image for each assignment of the fixed bits
+proves the upper bound.
+
+For a subexponential number of images, the term $j=0$ gives $m/n\le\gamma+o(1)$.
+To attain the rate with a single image, take $m$ divisible by $q$ and
+$n=m[1+h(1-1/q)]$. Then $q^\ell$ divides $M_\ell$ at every level and the
+construction fixes no bits. For general $n$, choose the largest such $m$ that fits
+and discard the unused input bits. The ratio then tends to $\gamma$.
+\end{proof}
+
+For $h=1$ the rate is $q/(2q-1)$. Take $q=2$. The leaves see separate strings
+$a,b$, and both root sites see both strings. For two output copies the leaves must
+recover the same two bits. Place these bits on both paths and let a root site test
+equality. The two additional bits required only at the root can be divided equally
+between the paths. Thus three input bits per path suffice for two output copies.
+
+Keeping $q=2$ and increasing $h$ gives rates $2/(h+2)$. The singleton partition
+assigns equal prices to the two tensors, and every other partition charges the
+source at least as much as the target. Hence the rate bound from partition prices
+can exceed the actual rate by an arbitrarily large factor.
+
+\section{Balanced cuts and Boolean circuits}\label{sec:circuits}
+In Section~\ref{sec:metric} we charged for the symbols carried by the wires and
+allowed arbitrary tests at their endpoints. In a Boolean circuit we count gates.
+Several gates may read the same input bit. We ask under what conditions the
+accepting inputs of a circuit admit a small cover by rectangles.
+
+\subsection{The complete graph}
+Consider the support of the coefficient tensor in \cite[Eq.~(2.1)]{Claude}. Let
+$k\ge2$ and $\ell\ge1$ be integers. At each vertex of the complete graph on $k$
+vertices, list an $\ell$-bit label for each incident edge. The relation $Y$
+requires the two labels of each edge to agree. Thus $Y$ is the product of
+$\binom{k}{2}$ wires of alphabet size $2^\ell$. Call a cut $S\mid\bar S$ balanced
+if $k/3\le |S|\le 2k/3$. For $\mu$ uniform on $Y$, the edge labels are independent and
+uniform. Theorem~\ref{thm:label} gives
+\[
+ h_{S\mid\bar S}(Y,\mu)=\ell |S|(k-|S|).
+\]
+Every rectangle fixes the label of each crossing edge, as in
+Figure~\ref{fig:complete}. We may choose a different balanced cut for each
+rectangle. By Theorem~\ref{thm:coset}, the minimum number $R$ of rectangles
+covering $Y$ is
+\begin{equation}\label{eq:complete}
+ R=2^{\ell\lceil k/3\rceil\lfloor 2k/3\rfloor}\ge 2^{2\ell k^2/9}.
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,font=\small]
+\foreach \a in {0,1,2}{\foreach \b in {0,1,2}{
+\draw[ink,line width=.65pt] (0,\a)--(4,\b);}}
+\foreach \a/\b in {0/36,4/-36}{
+\draw[line,thick] (\a,0)--(\a,2);
+\draw[line,thick] (\a,0) to[bend left=\b] (\a,2);
+\foreach \y in {0,1,2}{\draw[ink,fill=white,thick] (\a,\y) circle (3.3pt);}}
+\draw[dashed] (2,-.28)--(2,2.27);
+\node at (0,2.44) {$S$}; \node at (4,2.44) {$\bar S$};
+\draw[->,mid] (4.8,1)--(6.2,1);
+\foreach \x in {0,1,2}{\foreach \y in {0,1,2}{
+\pgfmathtruncatemacro{\irow}{3-\y}
+\pgfmathtruncatemacro{\jcol}{4+\x}
+\draw[ink,fill=tint] (6.8+\x,.72*\y-.08) rectangle +(1,.72);
+\node at (7.3+\x,.72*\y+.28) {$z_{\irow\jcol}$};}}
+\node at (8.3,2.44) {Fixed edge labels};
+\end{tikzpicture}
+\caption{\label{fig:complete}A cut separating two triples of vertices has nine
+crossing edges. A rectangle fixes their labels and covers at most a fraction
+$2^{-9\ell}$ of the support. The labels of edges within each triple may vary
+independently.}
+\end{figure}
+
+On binary inputs a circuit with $O(\ell k^2)$ gates checks membership in $Y$ by
+comparing corresponding bits and conjoining the results. Suppose instead that each
+list is given by a one-hot block of length $D_0=2^{\ell(k-1)}$. On this promise
+$O(k^2D_0)$ gates suffice. For each edge, group the positions at either endpoint
+by the label they assign to that edge. An OR within each group gives an indicator
+for the corresponding label. Take the conjunction of the two indicators for each
+label and the disjunction over labels. This costs $O(D_0)$ gates per edge.
+
+One can also check the promise with $O(D_0)$ gates per vertex. Arrange the
+positions of a block as the leaves of a binary tree. At each node record whether
+at least one bit and whether at least two bits below it are set. The second
+condition holds if it holds at either child or if the first holds at both
+children.
+
+The balanced products lemma \cite[Lemma~E.4 and Appendix~Q.3]{Claude}
+applies to the formal component of block multidegree $(1,\ldots,1)$,
+even over the Boolean semiring. It gives at most one product per gate for
+each balanced subset. Consider the circuit above on the one-hot promise,
+without the promise checks. Each edge test is formally bilinear in its two
+endpoint blocks. Thus every monomial of the conjunction has multidegree
+$(k-1,\ldots,k-1)$. For $k\ge3$ its $(1,\ldots,1)$ component vanishes,
+although the circuit recognizes $Y$ on the promised inputs.
+
+A cut of the vertices keeps each one-hot block intact, so intersecting
+a rectangle with the promise preserves its product form. If every size-$s$
+Boolean circuit on this promise admitted a cover of its accepted tuples
+using at most $s$ rectangles per balanced vertex cut, then $R\le 2^k s$. For $\ell=1$ the
+circuit above contradicts \eqref{eq:complete} for large $k$, even allowing a
+further factor polynomial in $kD_0$.
+
+\subsection{Gate contexts}
+A circuit in \emph{negation normal form} (NNF) has binary AND and OR gates and
+leaves labeled by literals or constants. We count each gate, including each leaf,
+once regardless of the number of uses. The \emph{scope} $S_g$ of a gate $g$
+consists of the variables occurring syntactically in the subcircuit rooted at $g$.
+An NNF is \emph{decomposable} (a DNNF) if the children of each AND gate have
+disjoint scopes. Write $\den(f)$ for the minimum size of a DNNF computing $f$.
+
+Among the $d$ input bits mark a set $M$ of size $r\ge2$. A set $S$ is balanced if
+$r/3\le |S\cap M|\le 2r/3$. Let $\mathcal C_M$ be the family of cuts $S\mid\bar S$
+with $S$ balanced. We call a gate balanced if its scope is balanced. For a
+nonempty support $Y$, let $R_M(Y)$ be the minimum number of rectangles contained
+in $Y$ that cover $Y$, where each rectangle may use any cut in $\mathcal C_M$.
+
+We first \emph{smooth} the circuit. For each variable $x$ missing from the output
+scope, conjoin the tautology $x\lor\neg x$ at the output. On each incoming edge of
+an OR gate, conjoin such a tautology for every variable occurring only in the
+other child. This leaves all other uses of the child unchanged. The two children
+of each OR gate now have the same scope as their parent. The new OR gates already
+satisfy this condition. Smoothing preserves the function and, for a DNNF,
+decomposability. Since a circuit of size $s$ has $O(s)$ edges, the smoothed
+circuit has size $s'=O(s(d+1))$.
+
+For a path $P$ from $g$ to the output, let $A(P)$ list the siblings encountered at
+AND gates. Put
+\[
+ C_g=\bigvee_{P:g\leadsto\mathrm{out}}\ \bigwedge_{h\in A(P)}h,
+ \qquad
+ q_g=\big|\{C_g(u,\cdot):u\in\{0,1\}^{S_g},\ g(u)=1\}\big|.
+\]
+An empty conjunction is true. The \emph{context} $C_g$ specifies when a true value
+at $g$ can propagate to the output along some path. As $u$ ranges over the
+satisfying assignments of $g$, the number of distinct functions $C_g(u,\cdot)$ of
+the remaining bits is $q_g$. We count the zero function if it occurs.
+
+\begin{theorem}[Contexts and rectangle covers]\label{thm:context}
+Let an NNF of size $s'$ compute $f$ with nonempty support $Y$. Suppose that the
+output scope contains every marked bit and that the children of each OR gate have
+equal scopes. Then
+\begin{equation}\label{eq:contexts}
+ f=\bigvee_{g\ \mathrm{balanced}}(g\land C_g),\qquad
+ R_M(Y)\le\sum_{g\ \mathrm{balanced}}q_g
+       \le s'\max_{g\ \mathrm{balanced}}q_g .
+\end{equation}
+If every allowed rectangle has relative size at most $2^{-b}$, then
+$\log s'+\log\max_g q_g\ge b$, with the maximum over balanced gates.
+\end{theorem}
+\begin{proof}
+If $g$ and $C_g$ are true, a path witnessing $C_g$ propagates the value of $g$ to
+the output. Conversely, start at a true output and descend to a leaf. At an OR
+gate choose a true child. At an AND gate choose the child whose scope contains
+more marked bits, breaking ties arbitrarily. Every sibling encountered at an AND
+gate is true.
+
+The number of marked bits in the current scope starts at $r$ and is at most one at
+a leaf. It stays constant at an OR gate. At an AND gate the chosen child retains
+at least half the marks, since the parent scope is the union of the child scopes.
+The first count at most $2r/3$ is therefore at least $r/3$. The corresponding gate
+is balanced and witnesses the first identity.
+
+Partition the satisfying assignments $u$ of $g$ according to the function
+$C_g(u,\cdot)$. The product of each class with the true set of its common function
+is a rectangle. Their union is the true set of $g\land C_g$. Discarding empty
+rectangles and taking the union over balanced gates gives the two inequalities.
+Summing the relative sizes of the rectangles proves the last assertion.
+\end{proof}
+
+\begin{corollary}[Balanced rectangle cover]\label{lem:circuit}
+After the smoothing procedure above, a DNNF satisfies $q_g\le1$ for every balanced
+gate. Hence $R_M(Y)\le s'=O(s(d+1))$.
+\end{corollary}
+\begin{proof}
+At each AND gate on a path from $g$ to the output, the child on the path has scope
+containing $S_g$. By decomposability the sibling's scope is disjoint from $S_g$.
+Thus $C_g$ is independent of the bits in $S_g$.
+\end{proof}
+
+\subsection{A lower bound from affine restrictions}
+Let $f$ be a Boolean function on $d$ bits. A coordinate restriction $\sigma$ fixes
+a subset of the bits to constants and leaves the others free. Write $Y_\sigma$ for
+the true set of the restricted function. Define
+\begin{equation}\label{eq:gamma}
+ \Gamma(f)=\max_{\sigma,M}\ \min_{\pi\in\mathcal C_M}\rho_\pi(Y_\sigma),
+\end{equation}
+where the maximum ranges over restrictions with $Y_\sigma$ nonempty and affine
+over $\FF_2$, and over sets $M$ of at least two free bits. We take an empty
+maximum to be zero. The quantity $\Gamma(f)$ depends only on $f$ and is invariant
+under permutations and independent flips of the input bits. The definition gives
+no efficient procedure for computing it.
+
+\begin{corollary}[Affine restrictions]\label{cor:affine}
+For an absolute constant $c$,
+\begin{equation}\label{eq:gamma-bound}
+ 2^{\Gamma(f)}\le c(d+1)\den(f).
+\end{equation}
+\end{corollary}
+\begin{proof}
+If the maximum is empty, the claim follows since every circuit has at least
+one gate. Otherwise substitution of constants preserves decomposability.
+Apply Corollary~\ref{lem:circuit} to each admissible restriction and use
+Theorem~\ref{thm:coset} to evaluate $R_M(Y_\sigma)$ exactly.
+\end{proof}
+
+The cover may use a different cut for each rectangle. By \eqref{eq:coset}, the
+inner minimum in \eqref{eq:gamma} equals
+\[
+ \min_{\lambda\in\Prob(\mathcal C_M)} H_\lambda(Y_\sigma)
+   = \min_{\pi\in\mathcal C_M} h_\pi(Y_\sigma,\operatorname{Unif}(Y_\sigma)).
+\]
+
+\section{Two restrictions of encoded 3-SAT}\label{sec:sat}
+A circuit for 3-SAT reads the bits encoding a formula. Satisfiability asks whether
+some assignment to the variables named in the formula makes every clause true. To
+specify the encoding, fix $m$ clauses with three literal positions each. Each
+position contains a $w$-bit identifier naming one of $2^w$ variables and a sign
+bit, with one denoting a positive literal. Put
+\[
+ w=\lceil\log(m+1)\rceil,\qquad N=3m(w+1).
+\]
+Every identifier is legal. We allow repetitions, unused names, and tautological
+clauses. Let $f_m:\{0,1\}^N\to\{0,1\}$ take the value one precisely when the
+encoded formula is satisfiable. On the same inputs, $1-f_m$ tests
+unsatisfiability. The DNNFs below represent these two decision predicates.
+Compiling the satisfying assignments of a fixed formula is a separate problem.
+
+\begin{theorem}[Satisfiability and unsatisfiability]\label{thm:sat}
+For this encoding, as $m\to\infty$,
+\begin{align}
+ \Gamma(f_m)&=\Theta(m),&
+ \den(f_m)&=2^{\Theta(m)}=2^{\Theta(N/\log N)},\label{eq:sat}\\
+ \Gamma(1-f_m)&=\Theta(N),&
+ \den(1-f_m)&=2^{\Theta(N)}.\label{eq:unsat}
+\end{align}
+\end{theorem}
+
+We prove the upper bounds first. For the lower bounds we construct two coordinate
+restrictions with affine true sets. The first leaves one sign bit free in each of
+$\Theta(m)$ clauses. The second leaves $\Theta(\log m)$ bits free in each of
+$\Theta(m)$ identifiers. This difference accounts for the two exponents in the
+theorem.
+
+\subsection{Upper bounds from witnesses}
+As in Example~\ref{ex:witness}, take a disjunction over the $2^{2^w}$ assignments
+to the $2^w$ formula variables. For a fixed assignment, the truth of a clause
+depends only on the $3(w+1)$ bits encoding it. A disjunction of products of
+literals, one product for each accepting string, has size $O((w+1)2^{3(w+1)})$.
+Each product reads each bit once. Since distinct clauses occupy disjoint fields,
+the conjunction of the clause tests is decomposable. As $2^w<2(m+1)$, the
+resulting DNNF for $f_m$ has size $2^{O(m)}$. For $1-f_m$, listing all accepting
+strings gives size $O(N2^N)$.
+
+Corollary~\ref{cor:affine} gives $\Gamma(f_m)=O(m)$ and $\Gamma(1-f_m)=O(N)$.
+Pushing a negation through a circuit interchanges AND and OR. The children of an
+OR gate may have overlapping scopes, so the resulting AND gate can violate
+decomposability. Thus negation alone does not transfer the first upper bound to
+$1-f_m$.
+
+\subsection{Literal signs encode a parity relation}\label{subsec:sign}
+Let $G$ be a simple graph on $t$ vertices with at most $20t$ edges in which every
+two disjoint sets of size at least $t/4$ have an edge between them. To obtain such
+a graph, take 20 independent uniform random permutations and join each vertex to
+its image under each permutation. Fix two disjoint sets of the indicated sizes. By
+sampling without replacement, the probability that a given permutation sends no
+element of the first set into the second is at most $(3/4)^{t/4}$. There are at
+most $3^t$ ordered pairs of disjoint sets. Thus the probability of failure is at
+most $3^t(3/4)^{5t}<1$. We may discard loops and repeated edges.
+
+Associate a bit $x_v$ with each vertex and a bit $y_e$ with each edge. Consider
+the linear relation of size $2^t$ given by
+\begin{equation}\label{eq:parity}
+ Y_G=\{(x,y):y_{uv}=x_u\xor x_v\text{ for each }uv\in E(G)\}.
+\end{equation}
+Here $\xor$ denotes bitwise XOR. Mark the $t$ vertex bits. For a balanced cut,
+take a maximal matching among the edges whose endpoint bits lie on opposite sides.
+The matching has at least $t/12$ edges. Otherwise, deleting the matched endpoints
+would leave two sets of size at least $t/4$ with no edge between them.
+
+Consider a nonempty rectangle contained in $Y_G$. For each matched edge $uv$, the
+side containing $y_{uv}$ also contains one of $x_u,x_v$. Fix any assignment in the
+factor on that side. The parity equation determines the other endpoint bit for
+every assignment in the opposite factor. Since the matched edges are disjoint, the
+rectangle fixes at least $t/12$ distinct vertex bits. Independent fair vertex bits
+induce the uniform law on $Y_G$, so the rectangle has relative size at most
+$2^{-t/12}$. Theorem~\ref{thm:coset} gives $\rho_\pi(Y_G)\ge t/12$ for every
+balanced cut $\pi$.
+
+\goodbreak
+\begin{lemma}[Sign restriction]\label{lem:sign}
+For $t\ge2$ and $101t+8\le m$, $Y_G$ is the true set of a coordinate restriction
+of $f_m$.
+\end{lemma}
+\begin{proof}
+For each input bit $z$ of $(x,y)$ introduce a formula variable $X_z$. We first
+force two additional variables $F,G_0$ to be false. For $F$, take the four clauses
+$(\neg F\lor \ell_1\lor\ell_2)$ obtained by choosing both signs independently on
+two fresh variables. If $F$ were true, every assignment to these variables would
+falsify one of the clauses. Repeat the construction for $G_0$ with two more fresh
+variables.
+
+For each $z$ include the clause $(\ell_z\lor F\lor G_0)$, where $\ell_z$ is an
+occurrence of $X_z$ with sign bit $z$. This forces $X_z=z$. For each edge add four
+fixed clauses, one for each triple violating \eqref{eq:parity}. For instance, the
+triple $(0,0,1)$ gives $(X_{x_u}\lor X_{x_v}\lor\neg X_{y_{uv}})$. The
+construction uses $t+5|E(G)|+8\le101t+8$ clauses and $t+|E(G)|+6$ names, all
+available in the encoding. Pad to $m$ clauses with tautologies. Each free input
+bit occurs in exactly one sign position, and the formula is satisfiable precisely
+for inputs in $Y_G$.
+\end{proof}
+
+Taking $t=\lfloor(m-8)/101\rfloor$ gives $\Gamma(f_m)=\Omega(m)$. The factor
+$c(N+1)$ in \eqref{eq:gamma-bound} costs only $O(\log N)$ in the exponent, proving
+\eqref{eq:sat}. The relation \eqref{eq:parity} itself has a linear-size ordinary
+circuit. One parity test per edge suffices, since several tests may read the same
+vertex bit.
+
+\subsection{Cuts through encoded words}\label{subsec:code}
+For the lower bound exponential in $N$, we shall leave $\Theta(\log m)$ bits free
+in each of $\Theta(m)$ identifiers. Theorem~\ref{thm:label} measures the cost of a
+shared label when a cut separates whole sites. A cut of the input bits may split
+every identifier. We encode the labels incident to a vertex so that, on any
+rectangle, the entire word at that vertex depends on at most one of the two
+factors.
+
+Fix $D=128$ and let $k$ be a power of two with $k\ge 2^{16D}$. This threshold
+ensures $b\ge1$ in \eqref{eq:codeparams}. Form a bipartite multigraph on two parts
+of size $k$ from $D$ perfect matchings, one of each color $j\in[D]$. Require an
+edge between every two subsets of opposite parts, each of size at least $k/8$.
+Independent uniform random matchings satisfy this condition with positive
+probability, since the probability of failure is at most $4^k(7/8)^{Dk/8}<1$. Put
+\begin{equation}\label{eq:codeparams}
+ b=\left\lfloor\frac{\log k}{16D}\right\rfloor,\qquad
+ a=Db,\qquad H=8a,\qquad 2^{2H}\le k .
+\end{equation}
+
+Choose a linear encoding $E:\FF_2^a\to\FF_2^H$ whose first $a$ coordinates give
+the message and in which any two nonzero codewords have intersecting supports. To
+see that such an encoding exists, append $7a$ independent uniform linear forms to
+the message. Two distinct nonzero messages over $\FF_2$ are linearly independent.
+At each new coordinate both values are one with probability $1/4$. Hence the
+probability that some such pair has disjoint supports is at most
+$2^{2a}(3/4)^{7a}<1$. Each nonzero message already has nonempty support in the
+first $a$ coordinates.
+
+Give each edge an independent $b$-bit label. At each vertex concatenate the
+incident labels in color order and apply $E$ to the resulting message. Let $Y_k$
+be the resulting linear relation on $d=2kH$ bits. Each edge label can be recovered
+at either endpoint, so $|Y_k|=2^{ka}$. Mark all $2ka$ message coordinates,
+including both copies of each label bit.
+
+\begin{lemma}[A bound for every balanced bit cut]\label{lem:word}
+For this set $M$ of marked bits and every $\pi\in\mathcal C_M$,
+\[
+ \rho_\pi(Y_k)\ge \min\{ka/12,kb/8\}=kb/8=d/(128D).
+\]
+\end{lemma}
+\begin{proof}
+Let $P\times Q\subseteq Y_k$ be a nonempty rectangle for a cut with sides $A,B$.
+Suppose a vertex word varies with both factors. Varying the first factor alone
+gives a nonzero codeword difference supported on $A$. Varying the second factor
+alone gives one supported on $B$. Their supports are disjoint, contrary to the
+choice of $E$. Assign each vertex to the side on which its word varies, assigning
+vertices with constant words arbitrarily. The entire word at each vertex now
+depends only on the factor on its assigned side.
+
+Suppose first that fewer than $k/2$ vertices are assigned to one side. By balance
+this side contains at least $2ka/3$ marked bits. At most $ka/2$ of them can vary,
+since each assigned vertex contributes at most $a$ such bits. At least $ka/6$
+occurrences are therefore fixed. Each independent label bit occurs twice among the
+marks, so the rectangle fixes at least $ka/12$ independent bits.
+
+Now suppose that at least $k/2$ vertices are assigned to each side. Some part of
+the graph has at least $k/4$ vertices assigned to $A$. If the opposite part has at
+least $k/4$ vertices assigned to $B$, take these two sets. Otherwise the opposite
+part has more than $3k/4$ vertices assigned to $A$, and the first part has at
+least $k/4$ assigned to $B$. In this case interchange the parts.
+
+A maximal matching between the two sets has at least $k/8$ edges. Deleting fewer
+matched pairs would leave two sets of size at least $k/8$ with no edge between
+them. For each matched edge either factor alone determines its label. All pairs in
+$P\times Q$ are allowed, so the label is constant. This fixes at least $kb/8$
+independent bits.
+
+Independent fair label bits induce the uniform law on $Y_k$. The relative size of
+the rectangle is therefore at most $2^{-ka/12}$ in the first case and $2^{-kb/8}$
+in the second. The result follows from Theorem~\ref{thm:coset}.
+\end{proof}
+
+\subsection{Selecting a failing edge}\label{subsec:identifier}
+For an edge of color $j$, let $(u,v)$ be the words at its left and right
+endpoints, respectively. The pair \emph{passes} the test for color $j$ if both
+words are codewords and their $j$th message fields agree. Every vertex has
+positive degree. Hence a tuple belongs to $Y_k$ precisely when every edge passes
+its test. All edges of a given color use the same table of passing pairs.
+
+\begin{lemma}[Identifier restriction]\label{lem:identifier}
+If $10Dk\le m$, then $Y_k$ is the true set of a coordinate restriction of $1-f_m$.
+The free bits occupy the low $H$ positions of $2k$ distinct literal identifier
+fields. Different fields may name the same variable.
+\end{lemma}
+\begin{proof}
+We construct a formula that is satisfiable precisely when some edge \emph{fails}
+its test. Introduce a selector $s_e$ for each edge, a trigger $t_v$ for each
+vertex, a variable $c_j$ for each color, and two arrays of variables $L_u,R_u$
+indexed by $H$-bit words. Denote the input word at vertex $v$ by $u_v$. Impose the
+following constraints.
+\begin{enumerate}
+\item Require $\bigvee_e s_e$. For each edge $e=vw$ of color $j$, require $s_e$ to
+imply each of $t_v,t_w,c_j$.
+\item For a left vertex $v$ impose $t_v\Rightarrow L_{u_v}$, and for a right
+vertex $v$ impose $t_v\Rightarrow R_{u_v}$. Only these implications use variable
+names that depend on the input.
+\item For each color $j$ and each pair $(u,v)$ passing its test, include the fixed
+clause
+\[
+ \neg c_j\ \lor\ \neg L_u\ \lor\ \neg R_v .
+\]
+\end{enumerate}
+In any satisfying assignment some selector is true. Its color variable and the two
+array entries addressed by its endpoints must then be true. If the pair passed,
+the corresponding table clause would be false. Conversely, given a failing edge,
+set its selector, its two endpoint triggers, its color variable, and its two
+addressed entries to true. Set all other variables introduced so far to false. The
+only pair of true entries at the selected color fails the test, so every table
+clause holds. Thus the formula is unsatisfiable exactly on $Y_k$.
+
+To express the disjunction of the $p=Dk$ selectors in 3-CNF, order them as
+$s_1,\ldots,s_p$ and use the chain
+\[
+ (s_1\lor s_2\lor z_1),\quad
+ (\neg z_i\lor s_{i+2}\lor z_{i+1})\ (1\le i\le p-4),\quad
+ (\neg z_{p-3}\lor s_{p-1}\lor s_p).
+\]
+If some selector is true, set each of the $p-3$ fresh variables $z_i$ to true
+exactly when $s_1,\ldots,s_{i+1}$ are all false. This satisfies the chain. If all
+selectors are false, the chain forces every $z_i$ to be true and the last clause
+fails. Extend each binary implication to three literals by repeating its fixed
+antecedent literal. The total number of clauses is at most
+\[
+ (Dk-2)+3Dk+2k+D2^{2H}\le(5D+2)k .
+\]
+Identify a word with its unsigned integer value. Reserve the identifiers $2^H+u$
+for $L_u$ and $2^{H+1}+u$ for $R_u$. These ranges are disjoint and lie below
+$2^w$, since $2^H\le\sqrt{k}$. In the implication for each vertex, fix the high
+bits of the addressed identifier and leave its low $H$ bits free. All identifiers
+in the table clauses are fixed. For the selectors, triggers, color variables,
+both arrays and the chain we reserve
+\[
+ Dk+2k+D+2^{H+1}+(Dk-3)<10Dk
+\]
+names, since $2^H\le\sqrt{k}$. Give all remaining variables distinct names outside
+the reserved ranges and pad to $m$ clauses with tautologies. Each free bit occurs
+in exactly one identifier field.
+\end{proof}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:sat}]
+For sufficiently large $m$, choose the largest power of two $k$ with $10Dk\le m$.
+Then $k=\Theta(m)$ and $d=2kH=\Theta(N)$. By Lemmas~\ref{lem:word}
+and~\ref{lem:identifier}, $\Gamma(1-f_m)\ge d/(128D)$. Corollary~\ref{cor:affine}
+now gives the lower bound in \eqref{eq:unsat}. The two upper bounds follow from
+the witness and listing constructions, and the lower bound for satisfiability
+follows from Lemma~\ref{lem:sign}.
+\end{proof}
+
+\subsection{A four-vertex calculation}\label{subsec:small}
+Take the two perfect matchings of $K_{2,2}$, one bit per edge, and the code
+$E(x,y)=(x,y,x\xor y)$. In this example $D=k=a=2$, $b=1$, and $H=3$, independently
+of \eqref{eq:codeparams}. Each color admits eight passing pairs. We use the construction of Lemma~\ref{lem:identifier} and check the
+counts directly, since its large-parameter assumptions do not hold here.
+The selector chain, implications and two tables use $2+12+4+16=34$ clauses.
+The family reserves $4+4+2+16+1=27$ names, which fit in six bits at $m=34$.
+The fixed clauses mention the eleven names outside the arrays and the
+eight array entries indexed by codewords. The four variable identifiers can add
+zero to four further names. Thus a completed formula mentions 19 to 23
+distinct names. For larger $m$ we may pad with tautologies.
+
+We write the message fields first, in decreasing order of bit significance.
+Exactly 16 of the $2^{12}$ word tuples are valid. Mark the first two coordinates
+of each word. Either side of a balanced cut contains three, four, or five of the
+eight marks. Counting the sides in order gives
+$2^4\sum_{i=3}^5\binom{8}{i}=2912$ balanced cuts. The table compares the cut
+values from \eqref{eq:connectivity} with a direct enumeration of maximal
+rectangles.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Cut value $\rho_\pi$ & 2 & 3 & 4\\
+\midrule
+Number of ordered cuts & 156 & 1080 & 1676\\
+Largest rectangle (entries) & 4 & 2 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+For any cut of value two, the four cosets give a cover. Since each rectangle
+contains at most four of the 16 valid tuples, four rectangles are necessary even
+if each uses a different balanced cut. The resulting formula is satisfiable on exactly the other $4080$ inputs.
+
+Figure~\ref{fig:words} shows the four tuples of one rectangle. In the figure $a,b$
+denote the two horizontal edge labels. Each vertex word supplies the low bits of
+an identifier in the formula. When $a=1$, the two top words $101$ and $110$ agree
+in their first field. Selecting the top edge would force its color variable and
+the two corresponding array entries to be true, violating a table clause.
+Replacing $110$ by $000$ makes the top edge fail its test. This edge then
+witnesses satisfiability for every choice of the remaining words.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\draw[dashed,mid] (-.55,1.1)--(4.05,1.1);
+\draw[ink,thick] (0,2.1)--node[above] {$a$}(3.5,2.1);
+\draw[ink,thick] (0,.1)--node[below] {$b$}(3.5,.1);
+\draw[mid,thick] (0,2.1)--node[pos=.28,below left,inner sep=1.5pt] {$0$}(3.5,.1);
+\draw[mid,thick] (0,.1)--node[pos=.72,below right,inner sep=1.5pt] {$1$}(3.5,2.1);
+\foreach \x/\y in {0/2.1,3.5/2.1,0/.1,3.5/.1}
+ {\draw[ink,fill=white,thick] (\x,\y) circle (3pt);}
+\node[above=3pt] at (0,2.1) {$E(a,0)$};
+\node[above=3pt] at (3.5,2.1) {$E(a,1)$};
+\node[below=3pt] at (0,.1) {$E(b,1)$};
+\node[below=3pt] at (3.5,.1) {$E(b,0)$};
+\begin{scope}[xshift=5.2cm]
+\node at (1.15,2.45) {Top words};
+\node at (4,2.45) {Bottom words};
+\draw[ink] (-.12,2.13)--(5.27,2.13);
+\draw[line] (2.58,2.08)--(2.58,.01);
+\foreach \y/\u/\v/\w/\z in {1.8/000/011/011/000,1.31/000/011/110/101,.82/101/110/011/000,.33/101/110/110/101}{
+\node at (1.15,\y) {$\u,\v$};
+\node at (4,\y) {$\w,\z$};}
+\draw[ink] (-.12,0)--(5.27,0);
+\end{scope}
+\end{tikzpicture}
+\caption{\label{fig:words}The dashed cut separates the top pair of vertices from
+the bottom pair. Fixing the two diagonal labels leaves the horizontal labels $a,b$
+free. The four choices form a maximal rectangle. Each three-bit word supplies the
+low bits of a literal identifier in the construction of
+Lemma~\ref{lem:identifier}.}
+\end{figure}
+
+\section{Reusing inputs at conjunctions}\label{sec:overlap}
+In the proof of Corollary~\ref{lem:circuit}, the inputs to a gate and those to its
+context can be chosen independently. What happens if a single AND gate has
+children whose scopes intersect? The parity tests of Section~\ref{subsec:sign}
+give an example in which imposing agreement on the common inputs increases the
+minimum DNNF size exponentially.
+
+\newpage
+\subsection{The cost of one conjunction}
+\begin{theorem}[A single overlapping conjunction]\label{thm:onegate}
+There are predicates $A_t,B_t$ on $O(t)$ bits, each with a linear-size DNNF, for
+which every DNNF computing $A_t\land B_t$ has size $2^{\Omega(t)}$.
+\end{theorem}
+\begin{proof}
+Take the graph of Section~\ref{subsec:sign}. For each edge $e$ incident to $v$,
+introduce a bit $z_{v,e}$ to represent the value of $x_v$ used in the parity test
+at $e$. Set
+\[
+ A_t=\bigwedge_v [\,z_{v,e}=x_v\text{ for all }e\ni v\,],\qquad
+ B_t=\bigwedge_{e=uv}[\,y_e=z_{u,e}\xor z_{v,e}\,].
+\]
+At a vertex, $A_t$ allows just the all-zero and all-one patterns. At an edge,
+$B_t$ allows four patterns. In each predicate distinct tests use disjoint sets of
+bits. Listing the allowed patterns and conjoining the tests therefore gives a DNNF
+of size linear in the number of vertices and edges, hence in $t$.
+
+Each assignment to $x$ extends uniquely to a tuple satisfying both predicates.
+Mark the $x$ bits. Every such tuple satisfies \eqref{eq:parity}, so the matching
+argument of Section~\ref{subsec:sign} fixes at least $t/12$ vertex bits in any
+nonempty balanced true rectangle, wherever the cut places the incidence bits. The
+rectangle thus contains at most a $2^{-t/12}$ fraction of the satisfying tuples.
+Corollary~\ref{lem:circuit} gives the lower bound.
+\end{proof}
+
+The identifier restriction gives a second example. To test $\id_{Y_k}$, first
+check membership in the code at each vertex by listing the $2^a$ codewords. The
+words occupy disjoint fields, so these tests together have a DNNF of size
+$O(kH2^a)$, polynomial by \eqref{eq:codeparams}. Independently, check equality of
+the two copies of each message bit. The pairs are disjoint, so this takes a DNNF
+of size $O(ka)$. Among the AND gates, only the one joining the two circuits
+has children with overlapping scopes. Yet Lemma~\ref{lem:word} and Corollary~\ref{lem:circuit} imply
+that every DNNF for their conjunction has size exponential in $d$.
+
+\subsection{How many inputs must a path reuse?}
+Fix a balanced gate $g$ and a path $P$ from $g$ to the output. An input below $g$
+is used again along $P$ if it occurs below a sibling at an AND step. In the
+notation of Theorem~\ref{thm:context}, put
+\[
+ W(g,P)=S_g\cap\bigcup_{h\in A(P)}S_h,\qquad
+ w_*=\max_{g,P}|W(g,P)|.
+\]
+Each input is counted once, however many siblings use it. We may restrict the
+maximum to paths on which $g$ and all the siblings in $A(P)$ are simultaneously
+true on some input.
+
+\begin{theorem}[Path overlap for the unsatisfiability restriction]\label{thm:overlap}
+Let a binary NNF compute $1-f_m$. Apply the restriction of
+Lemma~\ref{lem:identifier}, choosing $k$ as in Theorem~\ref{thm:sat}. Mark the
+$2ka$ message coordinates and smooth the circuit on the $d=2kH$ remaining inputs
+as in Theorem~\ref{thm:context}. The resulting size $s'$ satisfies
+\begin{equation}\label{eq:overlap}
+ s'\sum_{j=0}^{w_*}\binom dj 2^j\ \ge\ 2^{kb/8}=2^{d/(128D)}.
+\end{equation}
+Consequently, for any family of size $2^{o(N)}$, the restricted and smoothed
+circuits have $w_*=\Omega(N)$.
+\end{theorem}
+\begin{proof}
+Fix $g$ and group the witnessing paths according to $W=W(g,P)$. For each
+assignment $\eta$ to $W$ we construct one rectangle for the entire group. On $S_g$
+require $g(u)=1$ and $u|_W=\eta$. On the complementary coordinates require
+\[
+ \bigvee_{P:W(g,P)=W}\ \bigwedge_{h\in A(P)} h(\eta,v)=1 .
+\]
+Indeed, every sibling in these conjunctions reads only variables in $W$ and in the
+complement of $S_g$. Once $\eta$ is fixed, the second test depends only on $v$. By
+\eqref{eq:contexts} the union of these rectangles is exactly the accepting set.
+For $|W|=j$ there are at most $\binom dj$ choices of $W$ and $2^j$ choices of
+$\eta$. Summing over the balanced gates gives the left side of \eqref{eq:overlap}
+as an upper bound on the cover size. Theorem~\ref{thm:coset} and
+Lemma~\ref{lem:word} give the lower bound.
+
+For $1\le w\le d/2$ the summands through $w$ increase with $j$. By
+$\binom dj\le(ed/j)^j$ for $j>0$, the logarithm of their sum is at most
+$\log(w+1)+w\log(2ed/w)$. This is $o(d)$ when $w=o(d)$, and for $w=0$ the
+logarithm is zero. Since $d=\Theta(N)$ and smoothing costs a polynomial factor,
+any subsequence with $w_*/d\to0$ would contradict \eqref{eq:overlap}.
+\end{proof}
+
+For an ordinary circuit computing $f_m$, use De Morgan's laws to compute both
+polarities of each gate in negation normal form with linear overhead. Apply the
+theorem to the negative output. This conversion need not preserve decomposability.
+
+The proof of \eqref{eq:overlap} applies to any smoothed NNF computing
+$\id_{Y_k}$ with the same marks. Conjoin the word tests first, then add the
+equality tests one at a time. Each new AND reuses at most two bits, yet some
+path must reuse a linear number of distinct bits.
+
+Unrolling a polynomial-time decision algorithm would give polynomial-size
+circuits. The example of $\id_{Y_k}$ shows that circuits of this size can have the
+overlap required by the theorem. The size of unrestricted circuits for 3-SAT and
+the question of $\mathsf P$ versus $\mathsf{NP}$ \cite{Clay} remain open.
+
+\section{Formal polynomials and a conditional transfer}\label{sec:formal}
+Replacing OR by XOR changes the underlying arithmetic from that of the Boolean
+semiring to that of the field $\FF_2$. When does the resulting circuit compute a
+prescribed formal polynomial? We give a condition under which a lower bound for
+the Hamiltonian cycle polynomial transfers to encoded 3-SAT. The results of
+Sections~\ref{sec:circuits}--\ref{sec:overlap} are independent of the arithmetic
+hypothesis used here.
+
+\subsection{Multilinear representatives}
+On the Boolean cube, $x^2=x$. As in \cite[Section~2.5]{Claude}, the
+polynomial $(x_1^2-x_1)x_2\cdots x_k$ vanishes there,
+although its component of multidegree $(1,\ldots,1)$ is $-x_1\cdots x_k$.
+Extracting this component, as in the balanced products lemma, requires a choice of
+representative. The degree-one part of $x^2-x$ gives the same obstruction for
+low-degree extraction. There is a further difficulty with OR. The equation $V=1+V$
+used to obtain a contradiction in \cite[Section~2.4]{Claude} has the solution
+$V=1$ under Boolean addition, since $1=1\lor1$. Example~\ref{ex:cn} gives a
+separate obstruction concerning the geometry of prices.
+
+Every Boolean function $f$ has a unique multilinear representative $\ML(f)$ over
+$\FF_2$. For existence, sum the indicators of the satisfying assignments, writing
+each indicator as a product of literals with $1-x$ for $\neg x$. For uniqueness,
+set the last variable successively to zero and one and apply induction to the two
+restrictions.
+
+The sum of two multilinear representatives is multilinear and represents XOR.
+Their product represents AND and is multilinear whenever the two factors use
+disjoint sets of variables. Call a binary XOR/AND circuit with constants a
+\emph{disjoint-product circuit} if the two child scopes at every AND are disjoint.
+The scopes at an XOR may overlap. Negation is XOR with one. By induction on the
+gates, replacing XOR by addition and AND by multiplication gives an arithmetic
+circuit of comparable size for $\ML(f)$.
+
+\subsection{Hamiltonian cycles and a restriction of 3-SAT}
+Let $x_{ij}$ record the presence of the directed edge from $i$ to $j$ on $t\ge2$
+labeled vertices. We use all $t^2$ edge variables, including loops. Write
+\[
+ \HC_t(x)=\sum_{\sigma\ \text{a single }t\text{-cycle}}\prod_{i=1}^t x_{i,\sigma(i)} .
+\]
+Let $D_t$ indicate that the graph contains a directed Hamiltonian cycle and $E_t$
+that its entire edge set is a single such cycle.
+
+\paragraph{Arithmetic hypothesis.}
+We take the following instance of \cite[Theorem~1.1]{Claude} as a hypothesis. For
+some $c>0$ and all sufficiently large $t$, every formal arithmetic circuit over
+$\FF_2$ computing $\HC_t$ has more than $2^{c(\log t)^{4/3}}$ gates. We use only
+the assertion over $\FF_2$ and have not independently checked the associated
+formalization.
+
+\begin{theorem}[Conditional bounds for disjoint products]\label{thm:lift}
+Under the arithmetic hypothesis, every disjoint-product circuit computing $D_t$ or
+$E_t$ has size $2^{\Omega((\log t)^{4/3})}$. For $f_m$ or $1-f_m$ the lower bound
+is $2^{\Omega((\log m)^{4/3})}$.
+\end{theorem}
+\begin{proof}
+Both graph predicates vanish on graphs with fewer than $t$ edges. On graphs with
+exactly $t$ edges they agree, accepting precisely the directed Hamiltonian cycles.
+Thus for either predicate $f$ and any set $S$ of $t$ edges, multilinear
+interpolation gives
+\[
+ [x^S]\ML(f)=\sum_{J\subseteq S}(-1)^{|S|-|J|}f(\id_J)=f(\id_S).
+\]
+It follows that the homogeneous component of degree $t$ in $\ML(f)$ is $\HC_t$. At
+each gate of the arithmetic circuit for $\ML(f)$ retain the components of degrees
+$0,\ldots,t$. Add them componentwise at a sum gate and convolve them at a product
+gate. This costs $O((t+1)^2)$ arithmetic gates per original gate. Dividing the
+hypothesized lower bound by this polynomial factor subtracts only $O(\log t)$ from
+the exponent.
+
+To obtain $D_t$ by a coordinate restriction of $f_m$, we must use each graph bit
+in just one free position of the formula string. Take $t\ge4$. Use the sign
+construction of Lemma~\ref{lem:sign} to pin a formula variable $e_{ij}$ to each
+edge bit $x_{ij}$. Introduce a variable $p_{r,i}$ to indicate that vertex $i$
+occupies position $r$ in a cyclic ordering. Require exactly one true entry in each
+row and column of this $t\times t$ array. Pairwise exclusions impose the upper
+bound of one, and the chain of Lemma~\ref{lem:identifier} imposes the lower bound.
+Add the clauses
+\[
+ \neg p_{r,i}\ \lor\ \neg p_{r+1,j}\ \lor\ e_{ij}
+ \qquad (r,i,j\in[t]),
+\]
+where the position after $t$ is $1$. Every satisfying assignment now specifies a
+cyclic ordering in which each successive pair is an edge. Conversely, any directed
+Hamiltonian cycle supplies such an ordering and extends to a satisfying
+assignment.
+
+Pad short clauses by repeating fixed literal occurrences. The pins, pairwise
+exclusions, chains and adjacency tests use
+\[
+ t^2+8+2t\binom{t}{2}+2t(t-2)+t^3=2t^3+2t^2-4t+8\le3t^3
+\]
+clauses and $2t^2+6+2t(t-3)$ names. Set $t=\lfloor(m/3)^{1/3}\rfloor$ and pad to
+$m$ clauses with tautologies. Fixing input bits preserves disjointness. Since
+$\log t=\Theta(\log m)$, the lower bound for $D_t$ gives the claimed bound for
+$f_m$. An XOR with one gives the same bound for its complement.
+\end{proof}
+
+An ordinary circuit of polynomial size can test $E_t$. Check that each vertex has
+in-degree and out-degree one. Then follow the unique outgoing edge at each step
+from a fixed vertex and check that the first return occurs at step $t$.
+
+\subsection{Coefficient extraction with one overlapping product}
+We use this small circuit for $E_t$ to separate the cost of checking individual
+gates from the cost of requiring agreement among all occurrences of a signal.
+
+\begin{proposition}\label{prop:port}
+Under the arithmetic hypothesis there are predicates $A,B$, each computed by a
+disjoint-product circuit of size polynomial in $t$, for which every
+disjoint-product circuit computing $F=A\land B$ has size
+$2^{\Omega((\log t)^{4/3})}$.
+\end{proposition}
+\begin{proof}
+Fix a deterministic bounded fan-in circuit of polynomial size for $E_t$.
+Treat the original inputs as source signals. Give each input and output
+port of each operation gate a separate bit, and use one more bit for the
+accepting output test. Denote these $q$ bits by $z_i$ and give each a companion
+$z'_i$. Let $A$ check each gate relation and the output test on their respective
+port bits. Let $B$ require that all occurrences of each signal agree, including
+the original bit $x_j$ for an input signal, and that $z'_i=1-z_i$ for every $i$.
+
+The tests in $A$ use disjoint groups of bits, one per truth table and one for the
+output test. The tests in $B$ also use disjoint groups, one per signal. Each
+signal admits two complementary patterns. For a constant gate, $A$ already imposes
+the prescribed value. Within each group take the XOR of the mutually exclusive
+products of literals describing its allowed patterns. Conjoining the group tests
+separately for $A$ and $B$ gives the two polynomial-size circuits. Among
+AND gates, only the final one forming $F$ has overlapping child scopes.
+
+For a fixed input $x$ the gate evaluation is unique. Thus $x$ has one accepting
+auxiliary assignment if $E_t(x)=1$ and none otherwise. The companion bits ensure
+that every accepting assignment to the auxiliary variables has weight $q$, since
+exactly one bit in each pair $z_i,z'_i$ is set.
+
+In the multilinear interpolation formula substitute a single indeterminate $u$ for
+all $2q$ auxiliary variables. An auxiliary assignment of weight $j$ contributes
+the factor $u^j(1-u)^{2q-j}$. For each Boolean $x$ this gives the formal identity
+\[
+ \ML(F)(x,u,\ldots,u)=E_t(x)u^q(1-u)^q .
+\]
+The coefficient of $u^q$ on the left is multilinear in $x$ and agrees with $E_t$
+on the Boolean cube. By uniqueness it equals $\ML(E_t)$. From a disjoint-product
+circuit of size $s$ for $F$, first extract this coefficient and then the
+homogeneous component of degree $t$ in $x$. The resulting circuit computes $\HC_t$
+with $O((q+1)^2(t+1)^2s)$ gates. Since $q$ is polynomial in $t$, the arithmetic
+hypothesis gives the lower bound.
+\end{proof}
+
+The same use of a shared input affects both arguments. In
+Section~\ref{sec:overlap} it couples the two choices that would form a rectangle.
+Here it allows the two factors of a product to contain the same variable, so the
+product may require multilinear reduction.
+
+\clearpage
+\section{Conclusions and open problems}\label{sec:outlook}
+
+For a common label, the cut inequalities determine the asymptotic cost. For
+several labels, even all partition inequalities together can give an arbitrarily
+poor bound on the conversion rate. In Section~\ref{sec:hier} the same information
+must be recovered in several subtrees. Conditioning on the observations of the
+descendants at each node gives the exact rate.
+
+For 3-SAT each site holds one bit of the formula description. On the two
+restrictions of Section~\ref{sec:sat}, the least entropy over balanced cuts gives
+the logarithm of the minimum rectangle cover size. The resulting bound $\Gamma$
+has the same order as the logarithm of the minimum DNNF size for each predicate.
+Decomposability enters in passing from a small circuit to a small cover.
+
+\paragraph{Simultaneous pair demands.}
+In the five-site example of Proposition~\ref{prop:spindle}, the lower bound on the
+asymptotic ratio $n/m$ is $7/6$ when $\log R=o(m)$. Routing gives $4/3$ with a
+single image. Indeed, for $6\mid m$, route half of each triangle demand through
+each hub and one third of the demand between the hubs through each leaf. Each
+supply edge then carries two halves and one third. Can arbitrary local
+relations achieve $n/m\to7/6$ with one image? Allowing $\log R=o(m)$ gives
+the same asymptotic question. The supply graph is connected, so
+$\lceil\log R\rceil$ extra copies can share a common tag along a spanning
+tree. By \eqref{eq:union} this tag selects one of the $R$ images.
+
+\paragraph{Extending the tree formula.}
+On free tensors $\log\Psi_{\mathcal L}$ is the maximum of \eqref{eq:treeent} over
+input laws. Can we give a finite variational formula for this price on all Boolean
+tensors, realizing an extension as in Theorem~\ref{thm:tc}?
+
+\paragraph{Loss in extracting a common label.}
+For which fixed hypergraphs can one improve the $O(\sqrt n)$ loss in
+\eqref{eq:extraction}? With one bit per edge in a connected graph of minimum cut one, a spanning
+tree attains the bound without loss. On a unit $k$-cycle the minimum cut is two,
+whereas packing spanning trees gives rate at most $k/(k-1)$ since each tree uses
+$k-1$ edges.
+
+\paragraph{Circuits with overlapping inputs.}
+Can one impose a condition on the residual functions of Theorem~\ref{thm:context}
+that bounds the number of rectangles while allowing large intersections of the
+input scopes? Theorems~\ref{thm:onegate} and~\ref{thm:overlap} show the limits of
+counting conjunctions whose inputs overlap.
+
+\paragraph{Reproducibility.}
+The script \texttt{verify\_boolean\_tensor\_geometry\_reviewed.py} checks the
+metric examples, the four-site polytope and small cases of the conversion
+theorems. It tests all 4,139 nontrivial partitions in Figure~\ref{fig:3} and
+compares cut ranks with rectangle sizes in Section~\ref{subsec:small}. It also
+checks affine supports, the finite error bound, local filtering and degree
+extraction. A second script, \texttt{check\_boolean\_tensor\_geometry.py},
+includes independent checks of the four-site region, the encoded formulas
+and the arithmetic reductions. The proofs are independent of these computations.
+
+\clearpage
+\appendix
+\section{The four-site region of pair prices}\label{app:four}
+
+For six nonnegative numbers $d_{ij}$ on four sites, let $M$ be their maximum and
+$P$ half the length of a shortest Hamiltonian tour with edge lengths $d_{ij}$.
+
+\begin{theorem}[Four-site characterization]\label{thm:four}
+There exists $\phi\in\Sp_V$ with $d_{ij}=\log\phi(D_{\{i,j\}}(2))$ for every pair
+if and only if $d$ is a pseudometric and $M\le1\le P$.
+\end{theorem}
+\begin{proof}[Necessity]
+Testing equality at the common endpoint of two wires gives the triangle
+inequalities. A pair can be obtained from the full diagonal, so $M\le1$. Now place
+one binary wire on each edge of a Hamiltonian tour. The resulting cycle has
+minimum cut two. By Theorem~\ref{thm:extract} and \eqref{eq:rankbound}, the four
+prices sum to at least two. Applying this to a shortest tour gives $P\ge1$.
+\end{proof}
+
+We will write $d/P$ as a convex combination of cut pseudometrics. For $d/M$ we use
+partition pseudometrics and four further vectors. To realize a convex combination
+of prices, we combine the entropy objectives before maximizing over the input law.
+
+\begin{lemma}[Four star vectors]\label{lem:star}
+For each choice of a center, give pairs incident to it price $1/2$ and the other
+pairs price one. Every convex combination of these four vectors and the nontrivial
+partition pseudometrics occurs as the pair prices of a spectral point.
+\end{lemma}
+\begin{proof}
+Work in the subsemiring of sums of products of labels shared by at least two
+sites, including the empty sum and product. These tensors are free. Changing a
+label affects at least two sites, and changing the summand affects all sites.
+
+Write $X$ for a random entry and $J$ for the tag of its summand, or branch. For a fixed
+center call the other sites leaves. A label is \emph{high} if at least two leaves
+see it. Each remaining \emph{low} label joins the center to one leaf. Put
+\[
+ F(X)=\tfrac12\big(\HH(X)+\HH(J,X_{\rm high})\big),
+\]
+where $X_{\rm high}$ lists the high labels. For a partition use the entropy of the
+tag and the split labels. Each objective equals $\HH(J)$ plus the average of the
+branch objectives. Independent uniform labels maximize all the latter
+simultaneously. A center charges one per high bit and half per low bit. A
+partition charges one per split bit.
+
+Let $b_j$ be the price of branch $j$ under the given convex combination, obtained
+by adding its label prices. Maximizing over the tag law gives $\log\sum_j2^{b_j}$,
+attained for probabilities proportional to $2^{b_j}$. Its exponential
+$\sum_j2^{b_j}$ is additive under sums and multiplicative under products, since a
+product pairs the branches and adds their prices. The empty sum has value zero.
+
+Monotonicity for arbitrary presentations will also prove independence of
+presentation. Lift an output law $Y$ to an input law $X$ by choosing one witness
+per tuple. Freeness of the output makes every used local map deterministic.
+Condition on a source branch $J=j$ of positive probability.
+
+For a partition, fixing the split input labels leaves a box. Its nonempty local
+image is a box in the output. It therefore fixes the output tag and all split
+output labels. Their joint entropy on the source branch is at most the sum of the
+logarithms of the split input alphabet sizes.
+
+Now fix a center. Let $A$ denote the high input labels and $Z$ the output tag
+together with the high output labels. Still conditioning on $J=j$, we claim that
+\[
+ \HH(Y\mid A)+\HH(Z\mid A)
+ \le \sum_{i\ {\rm leaf}}\HH(Y_i\mid A).
+\]
+Order the output symbols by listing the tag, then the high labels, then the low
+labels. Give each branch its own positions, padded by constants when inactive.
+Each leaf sees the tag and its incident labels. In the chain rule for this
+sublist, conditioning each term on all preceding symbols of the full list can only
+decrease it. Summing counts the tag three times, each high label at least twice
+and each low label once. This proves the claim.
+
+Given $A$, each leaf output is determined by its low input labels. These lists are
+disjoint, so the sum is at most the total logarithmic size of the low input
+alphabets. Removing the conditioning on $A$ adds at most $2\HH(A)$ on the left.
+Dividing by two gives the desired branch bound.
+
+Removing the conditioning on $J$ adds at most $\HH(J)$ to each objective. Thus the
+combined output objective is at most
+$\HH(J)+\sum_j\Pr[J=j]b_j\le\log\sum_j2^{b_j}$. This proves monotonicity.
+Lemma~\ref{lem:extension} gives the desired spectral point.
+\end{proof}
+
+\begin{lemma}[Decomposition at diameter one]\label{lem:diam}
+Every four-site pseudometric of diameter one is a convex combination of nonzero
+partition pseudometrics and the four vectors in Lemma~\ref{lem:star}.
+\end{lemma}
+\begin{proof}
+Consider the polytope of pseudometrics with distances at most one. If a distance
+vanishes, identify its endpoints. The resulting face has at most three sites and
+its vertices are partition pseudometrics. Indeed, with three positive distances at
+most one triangle inequality can be tight. A vertex other than the all-ones vector
+would require two unit edges and a tight triangle, which is impossible. A zero
+distance reduces the problem to two sites.
+
+At a vertex with six positive distances and $k$ unit edges, at least $6-k$
+independent triangle inequalities must be tight. Each triangle contributes at most
+one, and a triangle with two unit edges contributes none. Hence $k\ge2$.
+
+If $k=2$ and the unit edges meet, at most three triangles remain available. If the
+unit edges are opposite, all four triangles must be tight. The resulting equations
+say that consecutive pairs of lengths around the cycle of nonunit edges sum to
+one. The alternating sum of the four equations is $0=0$, so their rank is at most three.
+
+If $k=3$, a star or a path of unit edges excludes at least two triangles. A
+triangle of unit edges leaves three lengths $a,b,c$ satisfying $a+b=b+c=c+a=1$, so
+$a=b=c=1/2$. This gives one of the four star vectors.
+
+If $k=4$, at most one triangle contains both nonunit edges. If $k=5$, no triangle
+can be tight. Finally $k=6$ gives the partition into singletons. A unit edge
+remains a unit edge in every summand of positive weight, excluding the zero
+pseudometric.
+\end{proof}
+
+\begin{proof}[Sufficiency in Theorem~\ref{thm:four}]
+We have $0<M\le1\le P$. Lemma~\ref{lem:diam} gives the required decomposition of
+$d/M$. To decompose $d/P$, number the sites so that $A=d_{13}+d_{24}$ is the
+largest sum on a pair of opposite edges. The complementary four edges form a
+shortest tour, so $2P=d_{12}+d_{23}+d_{34}+d_{41}$. Give the cut isolating $i$
+weight
+\[
+ u_i=(d_{i-1,i}+d_{i,i+1}-d_{i-1,i+1})/2
+\]
+with indices taken modulo four. Give the cuts $12\mid34$ and $14\mid23$ weights
+$(A-d_{12}-d_{34})/2$ and $(A-d_{14}-d_{23})/2$, respectively. All other weights
+are zero.
+
+The weights are nonnegative by the triangle inequalities and the choice of $A$.
+The singleton cuts have total weight $2P-A$ and the others $A-P$, giving $P$ in
+all. The price of $12$ is $u_1+u_2+(A-d_{14}-d_{23})/2=d_{12}$, and that of $13$
+is $u_1+u_3+A-P=d_{13}$. Cyclic rotation gives the other four prices. Dividing the
+weights by $P$ expresses $d/P$ as a convex combination of cut pseudometrics.
+
+Since $1/P\le1\le1/M$, the vector $d$ lies on the segment joining $d/P$ and $d/M$.
+Lemma~\ref{lem:star} realizes the resulting convex combination.
+\end{proof}
+
+\clearpage
+\bookmarksetup{startatroot}
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{AO}
+N. Alon and A. Orlitsky.
+\doi{10.1109/18.532875}{Source coding and graph entropies}.
+\emph{IEEE Transactions on Information Theory} \textbf{42} (1996), 1329--1339.
+\bibitem{Behrend}
+F. A. Behrend.
+\doi{10.1073/pnas.32.12.331}{On sets of integers which contain no three terms in arithmetical progression}.
+\emph{Proceedings of the National Academy of Sciences} \textbf{32} (1946), 331--332.
+\bibitem{BH}
+M. Braverman and Z. He.
+The multiple unicast conjecture is false.
+Preprint, 2026. \arx{2610.10108}, Section 3.
+\bibitem{BT}
+D. Bryant and P. F. Tupper.
+\href{https://dmtcs.episciences.org/articles/2080}{Diversities and the geometry of hypergraphs}.
+\emph{Discrete Mathematics \& Theoretical Computer Science} \textbf{16}(2) (2014), 1--20. \arx{1312.5408}.
+\bibitem{CFW}
+A. Chakrabarti, L. Fleischer and C. Weibel.
+When the cut condition is enough: A complete characterization for multiflow problems in series-parallel networks.
+Preprint, 2012. \arx{1203.4041}.
+\bibitem{CLT}
+Y. M. Chee, Q. T. Le and H. Ta.
+On the asymptotic nonnegative rank of matrices and its applications in information theory.
+Preprint, 2023, revised 2024. \arx{2308.07187}.
+\bibitem{CKLMS}
+I. Csiszár, J. Körner, L. Lovász, K. Marton and G. Simonyi.
+\href{https://www.renyi.hu/~simonyi/csklms.pdf}{Entropy splitting for antiblocking corners and perfect graphs}.
+\emph{Combinatorica} \textbf{10} (1990), 27--40.
+\bibitem{Claude}
+Claude (Anthropic).
+\href{https://github.com/anthropics/formal-math/blob/main/vp-vnp/paper.pdf}{VP $\ne$ VNP over every field}.
+Research manuscript, Theorem~1.1, Sections~2.1--2.5, Theorem~C.1, Lemma~E.4
+and Appendix~Q.3.
+\bibitem{Clay}
+Clay Mathematics Institute.
+\href{https://www.claymath.org/millennium/p-vs-np/}{P vs NP}.
+Millennium Prize Problems.
+\bibitem{DM}
+A. de Colnet and S. Mengel.
+Characterizing Tseitin-formulas with short regular resolution refutations.
+Preprint, 2021. \arx{2103.09609}.
+\bibitem{FP}
+H. Fawzi and P. A. Parrilo.
+Self-scaled bounds for atomic cone ranks: Applications to nonnegative rank and cp-rank.
+Preprint, 2014. \arx{1404.3240}, Section 2.5.
+\bibitem{GB}
+M. X. Goemans and D. J. Bertsimas.
+\href{https://www.mit.edu/~dbertsim/papers/ApproximationAlgorithms/Survivable\%20networks\%2C\%20LP\%20relaxations\%20and\%20the\%20parsimonious\%20property.pdf}{Survivable networks, linear programming relaxations and the parsimonious property}.
+\emph{Mathematical Programming} \textbf{60} (1993), 145--166.
+\bibitem{KKN}
+M. Karchmer, E. Kushilevitz and N. Nisan.
+\doi{10.1137/S0895480192238482}{Fractional covers and communication complexity}.
+\emph{SIAM Journal on Discrete Mathematics} \textbf{8}(1) (1995), 76--92.
+\bibitem{Kashyap}
+N. Kashyap.
+\href{https://ece.iisc.ac.in/~nkashyap/Papers/trellis_np_hard.pdf}{The \textquotedblleft art of trellis decoding\textquotedblright{} is NP-hard}.
+Equation~(1).
+\bibitem{Korner}
+J. Körner.
+Coding of an information source having ambiguous alphabet and the entropy of graphs.
+In \emph{Transactions of the Sixth Prague Conference on Information Theory}, Academia, Prague, 1973, 411--425.
+\bibitem{ETG}
+OpenAI.
+\href{https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf}{Euclidean geometry in the asymptotic spectrum of tensors}.
+OpenAI Math Release preprint, November 24, 2026 edition.
+\bibitem{ATG}
+OpenAI.
+\href{https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf}{Arithmetic tensor geometry}.
+OpenAI Math Release preprint, December 11, 2026 edition. Theorem 1.1.
+\bibitem{Strassen}
+V. Strassen.
+The asymptotic spectrum of tensors.
+\emph{Journal für die reine und angewandte Mathematik} \textbf{384} (1988), 102--152.
+\bibitem{Vrana}
+P. Vrana.
+Probabilistic refinement of the asymptotic spectrum of graphs.
+\emph{Combinatorica} \textbf{41} (2021), 873--904. \arx{1903.01857}.
+\bibitem{VC}
+P. Vrana and M. Christandl.
+\doi{10.1007/s00220-017-2861-6}{Entanglement distillation from Greenberger--Horne--Zeilinger shares}.
+\emph{Communications in Mathematical Physics} \textbf{352} (2017), 621--627. \arx{1603.03964}.
+\bibitem{WZ}
+A. Wigderson and J. Zuiddam.
+\href{https://www.math.ias.edu/~avi/PUBLICATIONS/Wigderson_Zuiddam_Final_2025.pdf}{Asymptotic spectra: Theory, applications and extensions}.
+Survey manuscript, 2025, Theorem 4.16.
+\bibitem{Zuiddam}
+J. Zuiddam.
+The asymptotic spectrum of graphs and the Shannon capacity.
+\emph{Combinatorica} \textbf{39} (2019), 1173--1184. \arx{1807.00169}.
+\end{thebibliography}
+
+\bookmarksetup{startatroot}
+\section*{Acknowledgement of AI use}
+We used OpenAI GPT-6.3 Astra Pro to assist with the research reported in this paper and with drafting and revising the manuscript.
+
+\end{document}
