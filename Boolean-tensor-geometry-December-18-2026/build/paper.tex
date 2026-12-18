@@ -120,10 +120,14 @@ several labels we construct examples in which every partition bound permits unit
 rate, yet the optimal rate tends to zero. Conditional entropies on a tree give the
 exact rate.
 
-For affine binary relations we obtain exact cover sizes. We apply the formula to
+For cosets in products of finite groups we obtain exact cover sizes.
+For arbitrary supports a fractional cover bound uses the mass of the largest
+allowed rectangle under an optimized input law. We apply the coset formula to
 3-SAT with $m$ clauses encoded in $N=\Theta(m\log m)$ bits. The minimum size of a
 decomposable negation normal form is $2^{\Theta(m)}$ for satisfiability and
-$2^{\Theta(N)}$ for unsatisfiability.
+$2^{\Theta(N)}$ for unsatisfiability. A polynomial-size circuit of depth three with unbounded fan-in agrees with 3-SAT on both restrictions used in the proof.
+We give necessary conditions on the contexts of gates in circuits with
+overlapping inputs.
 \end{abstract}
 
 \makeatletter
@@ -270,6 +274,18 @@ rectangle may choose its own cut from a prescribed family
 in Theorem~\ref{thm:sat}. We then examine how a circuit can avoid such a cover by
 reusing inputs (Theorems~\ref{thm:onegate} and~\ref{thm:overlap}).
 
+For more general problems, Theorem~\ref{thm:mass} dispenses with the affine
+assumption. It permits arbitrary distributions on true inputs and lets
+the choice of a rectangle's cut depend on the input. For a vertex-cover
+predicate this gives an exponential lower bound even though every affine
+restriction has cut value zero (Proposition~\ref{prop:vertex}).
+
+A different issue arises when the circuit can reuse inputs. Theorem~\ref{thm:agreement}
+exhibits a polynomial-size circuit of depth at most three that agrees with
+3-SAT on both subcubes and has the same asymptotic DNNF sizes in both
+polarities. Theorem~\ref{thm:witnessing} measures the information required
+by a gate and its context without assuming disjoint inputs.
+
 \subsection{Relation to earlier work}
 We use Strassen's theory of asymptotic spectra \cite{Strassen,Zuiddam,WZ}. The
 common law in $H_\lambda$ is related to Vrana's probabilistic refinement of graph
@@ -282,13 +298,13 @@ of nonnegative matrices \cite{CLT}.
 
 The geometric arguments use the representation of mean width by cut diversities
 \cite{BT} and a special case of the network design relaxations of Goemans and
-Bertsimas \cite{GB}. The circuit arguments use balanced rectangle covers \cite{DM}
+Bertsimas \cite{GB}. The circuit arguments use balanced rectangle covers \cite{BCMS,DM}
 and the connectivity function of a linear code \cite{Kashyap}. The balanced
 products lemma of \cite[Lemma~E.4]{Claude} suggests a comparison with arithmetic
 circuits. The bounds for decomposable negation normal forms are unconditional. The
-transfer in Section~\ref{sec:formal} concerns XOR/AND circuits with disjoint
-inputs at each product and assumes a lower bound for the formal Hamiltonian cycle
-polynomial.
+transfer in Section~\ref{sec:formal} assumes a lower bound for the formal
+Hamiltonian cycle polynomial. It applies also when products have disjoint
+essential variables only after conditioning on a partition into subcubes.
 
 \paragraph{Organization.}
 Sections~\ref{sec:algebra}--\ref{sec:rates} develop local conversion and box
@@ -737,23 +753,26 @@ need not give an admissible cover.
 \end{example}
 
 
-\subsection{Exact covers for affine relations}\label{subsec:affine}
-For affine relations, which occur twice in the application to 3-SAT, the covering
-cost in Theorem~\ref{thm:rate} can be computed exactly for every $n$. Let the
-local alphabets be finite binary vector spaces $E_v$. In their product write $E_B$
-for the subspace of vectors supported on $B$. For a nonempty affine relation
-$Y=y_0+U$ put
+\subsection{Exact covers of cosets}\label{subsec:affine}
+The affine relations used in Section~\ref{sec:sat} have a useful property.
+For each partition the maximal boxes divide the support into sets of equal
+size. This property follows from the group operation alone.
+
+Let $G=\prod_{v\in V}G_v$ be a product of finite groups, possibly nonabelian.
+Identify $G_B$ with the subgroup supported on $B$, with the identity in
+every other coordinate. For a left coset $Y=y_0U$, $U\le G$, put
 \[
- U_\pi=\bigoplus_{B\in\pi}(U\cap E_B),\qquad
- \rho_\pi(Y)=\dim U-\dim U_\pi .
+ U_\pi=\prod_{B\in\pi}(U\cap G_B),\qquad
+ \rho_\pi(Y)=\log[U:U_\pi].
 \]
-Here $\bigoplus$ denotes the direct sum of vector spaces over $\FF_2$. The tensor
-operations on supports are still taken over the Boolean semiring.
+The factors commute since they have disjoint supports. We use the set of
+left cosets of $U_\pi$ and need no quotient group. The tensor operations
+continue to use the Boolean semiring.
 
 \begin{theorem}[Cosets and partition entropy]\label{thm:coset}
 Let $X$ have law $\mu$ on $Y$. Then
 \begin{equation}\label{eq:coset}
- h_\pi(Y,\mu)=\HH(X+U_\pi),\qquad
+ h_\pi(Y,\mu)=\HH(XU_\pi),\qquad
  H_\lambda(Y)=\sum_\pi\lambda_\pi\rho_\pi(Y).
 \end{equation}
 For every nonempty family $\Fset$ of partitions, the minimum number of boxes
@@ -761,42 +780,48 @@ covering $Y$, each with its own choice of partition in $\Fset$, is
 \begin{equation}\label{eq:exactboxes}
  2^{\min_{\pi\in\Fset}\rho_\pi(Y)} .
 \end{equation}
-For a cut $S\mid\bar S$, let $\prj_S$ denote coordinate projection onto $S$. Then
-\begin{equation}\label{eq:connectivity}
- \rho_{S\mid\bar S}(Y)=\dim\prj_S U+\dim\prj_{\bar S}U-\dim U .
+For a cut $S\mid\bar S$ with coordinate projections $\prj_S,\prj_{\bar S}$,
+\begin{equation}\label{eq:groupcut}
+ 2^{\rho_{S\mid\bar S}(Y)}
+ =\frac{|\prj_S U|\,|\prj_{\bar S}U|}{|U|}.
 \end{equation}
 \end{theorem}
 \begin{proof}
-Fix $x$ in a $\pi$-box $W\subseteq Y$. Given $y\in W$ and $B\in\pi$, replace the
-coordinates of $x$ in $B$ by those of $y$. The resulting point lies in $W$, so its
-difference from $x$ belongs to $U\cap E_B$. Summing over the blocks gives
-$y-x\in U_\pi$. Thus $W\subseteq x+U_\pi$. Conversely, $x+U_\pi$ is itself a box
-in $Y$, since the variations on distinct blocks can be chosen independently.
+Fix $x$ in a $\pi$-box $W\subseteq Y$. For $y\in W$, replace the coordinates
+of $x$ in one block $B$ by those of $y$. The resulting point $z$ belongs to
+$W$, so $x^{-1}z\in U\cap G_B$. Multiplying over the blocks gives
+$x^{-1}y\in U_\pi$. Thus $W\subseteq xU_\pi$. Conversely $xU_\pi$ is itself
+a box in $Y$, since the block factors can be chosen independently.
 
-Every witness therefore determines the coset $X+U_\pi$, and the coset is itself a
-deterministic witness. Data processing gives the first equality in
-\eqref{eq:coset}. Each partition divides $Y$ into $2^{\rho_\pi(Y)}$ cosets of
-equal size. The uniform law on $Y$ maximizes all the coset entropies
-simultaneously, giving the second equality.
-
-Even when the partition varies from box to box, each box covers at most a fraction
-$2^{-\min_{\pi\in\Fset}\rho_\pi(Y)}$ of $Y$. The cosets of a minimizing partition
-attain the resulting lower bound. Finally, $U\cap E_S$ is the kernel of the
-projection of $U$ onto $\bar S$. Applying rank--nullity on both sides of the cut
-gives \eqref{eq:connectivity}.
+Every witness therefore determines $XU_\pi$, which is itself a deterministic
+witness. Data processing gives the first equality in \eqref{eq:coset}.
+The uniform law on $Y$ makes all the coset variables uniform simultaneously,
+giving the second. Each $\pi$-box covers at most a fraction $2^{-\rho_\pi(Y)}$
+of $Y$. The cosets of a minimizing partition attain the resulting lower bound
+even when the partition may vary from box to box. Finally $U\cap G_S$ is the
+kernel of $\prj_{\bar S}$ on $U$. Counting the two kernels gives
+\eqref{eq:groupcut}.
 \end{proof}
 
-The quantity in \eqref{eq:connectivity} is the connectivity function of the linear
-code $U$ \cite{Kashyap}. It also equals $\MI(X_S;X_{\bar S})$ for $X$ uniform on
-$Y$. Thus binary matrix ranks determine the exact rectangle cover number. After
-regrouping coordinates, the direction space of $\powers{Y}{n}$ is $U^n$, and its
-subspace supported on a block $B$ is $(U\cap E_B)^n$. Every codimension therefore
-scales by $n$, giving
+For $X$ uniform on $Y$, each projection is uniform on its image, so
+$\rho_{S\mid\bar S}(Y)=\MI(X_S;X_{\bar S})$. In the affine case
+$Y=y_0+U$ with $U$ a linear subspace over $\FF_q$,
+$U_\pi=\bigoplus_B(U\cap G_B)$ and
+$\rho_\pi(Y)=(\dim U-\dim U_\pi)\log q$. In particular, over $\FF_2$ we recover
+the connectivity function of the linear code $U$ \cite{Kashyap},
+\begin{equation}\label{eq:connectivity}
+ \rho_{S\mid\bar S}(Y)=\dim\prj_S U+\dim\prj_{\bar S}U-\dim U .
+\end{equation}
+For a different example, consider $\sum_{v\in V}x_v=a$ in $\mathbb Z/l\mathbb Z$
+for any integer $l\ge2$. A maximal box fixes the sum on each block. With
+$b$ blocks there are $l^{b-1}$ possible lists of sums, giving the exact cover
+size even for composite $l$.
+
+Regrouping coordinates in $\powers{Y}{n}$ replaces $U_\pi$ by $U_\pi^n$.
+Hence the same fraction bound and the cosets of a minimizing partition give
 \[
  B_n(r)=2^{n\min_{\pi\in\Fset}(\rho_\pi(Y)-r_\pi)} .
 \]
-Indeed, a $\pi$-box covers at most a fraction $2^{-n\rho_\pi(Y)}$ of the support.
-The cosets for a partition minimizing $\rho_\pi(Y)-r_\pi$ attain the bound.
 
 \section{Geometric prices and errors in the support}\label{sec:geometry}
 A label shared by several sites is subject to one consistency condition.
@@ -943,8 +968,11 @@ Theorem~\ref{thm:crofton} uses a particular choice of cut weights.
 \subsection{Stability under false positives and false negatives}
 We now ask how much the price can decrease if a proposed output
 omits some true entries and includes some false ones. Take weights
-$w$ supported on cuts, of total mass $L>0$. Let $Y$ be the target
-in \eqref{eq:labels} and $Z$ a relation on the same alphabets.
+$w$ supported on cuts, of total mass $L>0$. Let $Y$ be a coset as in
+Theorem~\ref{thm:coset} and $Z$ a relation on the same alphabets.
+Products of shared labels are examples. Give each label a cyclic group
+structure and copy its value to its sites. The image of this homomorphism
+is a subgroup.
 When $Y\cap Z\ne\varnothing$, put
 \[
  p=\frac{|Y\cap Z|}{|Y|}\quad\text{(recall)},\qquad
@@ -966,11 +994,18 @@ In particular, if $\price(T_i)\le B$ for every $i$, then $B+L\log(R/(ps))\ge\pri
 \end{theorem}
 \begin{proof}
 Choose $X$ uniformly from $Y\cap Z$. We use this law for every cut.
-Fix a cut and group the labels confined to its two sides into tuples
-$u$ and $v$. Write $\alpha$ for the tuple of labels shared across
-the cut. Each entry of $Y$ has a unique description
-$(u,\alpha\,;\,v,\alpha)$. Let $M_1,M_2,D$ count the possible
-values of $u,v,\alpha$, respectively. Since $|Y\cap Z|=pM_1M_2D$,
+Fix a cut $C$. The maximal rectangles of $Y$ in Theorem~\ref{thm:coset}
+have disjoint left projections and disjoint right projections. Indeed if
+two of them share a left value, take a point $x$ from one and $y$ from
+the other with this left value. Then $x^{-1}y$ belongs to $U$ and is
+supported on the right, so $xU_C=yU_C$. The other side is symmetric.
+
+The left projections all have the same size $M_1$ and the right ones the
+same size $M_2$, by translation. Number the rectangles by
+$\alpha\in[D]$, where $D=2^{\rho_C(Y)}$. Within each rectangle number the
+left and right values by $u\in[M_1]$ and $v\in[M_2]$. Thus the entries of
+$Y$ are exactly $(u,\alpha\,;\,v,\alpha)$ in these coordinates.
+Since $|Y\cap Z|=pM_1M_2D$,
 \[
  \HH(\alpha\mid u,v)=\log(pM_1M_2D)-\HH(u,v)\ge\log D+\log p.
 \]
@@ -978,8 +1013,8 @@ For each $x=(u,\alpha\,;\,v,\alpha)$ in the intersection put
 \[
  d(x)=\big|\{\beta:(u,\alpha\,;\,v,\beta)\in Z\}\big|.
 \]
-We count only tuples whose two halves are each internally consistent.
-The left half and the private labels on the right recover $x$.
+We count only pairs of values in the two projections of $Y$.
+The left half and the right index $v$ recover $x$.
 Thus distinct $x$ count disjoint sets of tuples and $\sum_x d(x)\le |Z|$.
 
 Let $W$ be a rectangle witness for $X$ in $Z$. Condition on any
@@ -995,7 +1030,7 @@ Jensen's inequality with $\E d(X)\le |Z|/|Y\cap Z|=1/s$ gives
 By the chain rule,
 $\MI(X;W)\ge\MI(\alpha;W\mid u,v)\ge\log D+\log(ps)$.
 Minimize over $W$ and average over the cuts with weights $w_C/L$.
-By Theorem~\ref{thm:label} the average of $\log D$ is $\price(Y)/L$.
+By Theorem~\ref{thm:coset} the average of $\log D$ is $\price(Y)/L$.
 Maximizing over input laws on $Z$ proves the first inequality of
 \eqref{eq:robust}. The second follows from monotonicity under local
 images and subadditivity under unions in Theorem~\ref{thm:spectral}.
@@ -1003,7 +1038,7 @@ images and subadditivity under unions in Theorem~\ref{thm:spectral}.
 
 One can also count extra entries relative to the size of the target.
 Put $\delta=|Z\setminus Y|/|Y|$, so that $s=p/(p+\delta)$.
-Place the sites in the plane with $\Delta(V)>0$.
+Return to the product of labels \eqref{eq:labels} and place the sites in the plane with $\Delta(V)>0$.
 Suppose each term is a local image of a product of wires of total
 cost at most $B$, counting the length of each wire once per bit.
 Then
@@ -1012,8 +1047,9 @@ Then
  \ \ge\ \sum_j\Delta(I_j)\log d_j .
 \]
 For the circuit bounds in Section~\ref{sec:sat} we require exact
-agreement on every input left by a restriction. A restriction can
-change the distribution of formula strings and hence the error rates.
+agreement on every input left by a restriction. Proposition~\ref{prop:approxcover} also applies to errors
+measured on a restricted support. A global error bound on formula strings
+need not control the errors on that support.
 
 \begin{example}[A sharp error factor]
 Take $Y$ to be the two-site diagonal of order $M$. For $1\le b\le a\le M$ with
@@ -1657,7 +1693,7 @@ one, with equality for a uniform bit. This proves \eqref{eq:lowest}.
 Multiplicativity gives the prices of products of shared labels.
 \end{proof}
 
-The restriction to free tensors is essential in this construction. A local map
+The restriction to free outputs matters for monotonicity of this formula. A local map
 from the unit can produce a fair bit at a single leaf site. Applying
 \eqref{eq:treeent} to this output would increase the value from zero to $1/k$.
 Lemma~\ref{lem:extension} guarantees an extension while leaving its values on
@@ -1715,6 +1751,71 @@ normalized metric $d(u,v)=\min\{\operatorname{dist}(u,v),5\}/5$ violates this
 inequality. Each demand costs one and each physical edge costs $1/5$, giving
 $166>744/5$. We use only the nondeterministic certificate construction of that
 preprint. The order in which messages are sent plays no role.
+
+\subsection{Tree bounds for approximate conversion}\label{subsec:treeapprox}
+There is a way to use the tree formula even when the source is arbitrary.
+For each nonempty relation $T$ put
+$M_{\mathcal L}(T)=\max_\mu F_{\mathcal L}(X_\mu)$. The product and
+direct-sum calculations in Theorem~\ref{thm:tc} hold without freeness. Thus $M_{\mathcal L}$ adds on products and
+$2^{M_{\mathcal L}}$ adds on direct sums.
+
+\begin{theorem}[Approximation with an arbitrary source]\label{thm:treeapprox}
+Let $Y$ be free. Partition $V$ into $c$ classes $C$ such that projection
+off each $C$ is injective on $Y$. Singletons always suffice. Suppose that
+$Z=\bigcup_{i=1}^R L_i(T_i)$ for nonempty $T_i$, with recall $p$ and
+precision $s$ relative to $Y$, both positive. For $U$ uniform on $Y\cap Z$,
+\[
+ F_{\mathcal L}(U)+\frac{c}{k}\log s
+ \ \le\ \log\sum_{i=1}^R 2^{M_{\mathcal L}(T_i)} .
+\]
+If the uniform law on $Y$ projects to the uniform law on its image for every subset of sites, then
+\begin{equation}\label{eq:treeapprox}
+ M_{\mathcal L}(Y)+\log p+\frac{c}{k}\log s
+ \ \le\ \log\sum_{i=1}^R 2^{M_{\mathcal L}(T_i)} .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Write $Z=L(T)$ with $T=\bigoplus_i T_i$ by \eqref{eq:union}. For each
+value of $U$ choose a preimage $X$ in $T$. By \eqref{eq:tc}, projecting
+$(X,U)$ to $U$ site by site can only decrease the joint entropy and the
+total correlations.
+Expanding the conditional entropies at the nodes by the chain rule gives
+\[
+ F_{\mathcal L}(U)\le F_{\mathcal L}(X,U)
+ \le F_{\mathcal L}(X)+\frac1k\sum_{a\in V}\HH(U_a\mid X_a).
+\]
+In the last step one can drop all conditioning except $X_a$ when bounding
+the contribution of $U_a$.
+
+Fix a class $C$. For each $u$ in the intersection, keep the symbols outside $C$ fixed and
+vary its symbols on $C$ independently in $L_a(X_a(u))$. All resulting tuples
+belong to $Z$. These sets are disjoint for different $u$ by injectivity.
+Consequently
+\[
+ \sum_{a\in C}\HH(U_a\mid X_a)
+ \le \E\log\prod_{a\in C}|L_a(X_a)|
+ \le \log\frac{|Z|}{|Y\cap Z|}.
+\]
+Summing over classes and using the direct-sum identity gives the first bound.
+
+For the second, let $\nu$ be uniform on $Y$ and $\mu$ any law on $Y$.
+Put $D_A=D(\mu_A\Vert\nu_A)$. Uniformity on every projected support gives
+\[
+ k\big(F_{\mathcal L}(X_\nu)-F_{\mathcal L}(X_\mu)\big)
+   =\sum_v(D_{A_v}-D_{B_v}) .
+\]
+Each difference is nonnegative by data processing. Assign each node to a
+leaf in its subtree. The nodes assigned to a leaf form a chain. The set $B_v$
+of an ancestor contains $A_u$ for every strict descendant $u$, so the
+differences along a chain sum to at most $D_V$. Thus $\nu$ maximizes the
+price and the loss is at most $D_V$. For $\mu$ uniform on $Y\cap Z$ this
+is $\log(1/p)$.
+\end{proof}
+
+The projection condition holds for every coset in Theorem~\ref{thm:coset}.
+To apply \eqref{eq:treeapprox} to a coset we must also check freeness.
+For example, a product of labels each seen at two or more sites meets
+both conditions.
 
 \section{Simultaneous labels and exact conversion rates}\label{sec:hier}
 Suppose every partition gives the source at least the price of the target. How
@@ -1850,6 +1951,17 @@ $n=m[1+h(1-1/q)]$. Then $q^\ell$ divides $M_\ell$ at every level and the
 construction fixes no bits. For general $n$, choose the largest such $m$ that fits
 and discard the unused input bits. The ratio then tends to $\gamma$.
 \end{proof}
+
+The same asymptotic rate holds if we allow recall $p$ and precision $s$
+with $\log(1/(ps))=o(n)$, for fixed $q,h$ and $\log R=o(n)$. Separate
+the two root sites into different classes and distribute the remaining
+sites between them. Each root sees every target label, so the complement
+of either class determines the target. Theorem~\ref{thm:treeapprox}
+with $c=2$ on the original tree gives
+\[
+ m[1+h(1-1/q)]+\log p+(2/k)\log s\ \le\ n+\log R .
+\]
+The exact construction still attains the rate.
 
 For $h=1$ the rate is $q/(2q-1)$. Take $q=2$. The leaves see separate strings
 $a,b$, and both root sites see both strings. For two output copies the leaves must
@@ -2051,6 +2163,135 @@ inner minimum in \eqref{eq:gamma} equals
  \min_{\lambda\in\Prob(\mathcal C_M)} H_\lambda(Y_\sigma)
    = \min_{\pi\in\mathcal C_M} h_\pi(Y_\sigma,\operatorname{Unif}(Y_\sigma)).
 \]
+
+\subsection{A bound for arbitrary supports}\label{subsec:general}
+An affine restriction is one way to find a probability law under which
+every balanced rectangle has small mass. We can instead optimize over
+laws on the original support. For a nonempty $Y$ let $\mathcal R_M(Y)$
+be its nonempty true rectangles on the allowed cuts, and put
+\[
+ b_M(Y,\mu)=-\log\max_{W\in\mathcal R_M(Y)}\mu(W),\qquad
+ \Lambda_M(Y)=\max_{\mu\in\Prob(Y)} b_M(Y,\mu).
+\]
+For $Y=f^{-1}(1)$ write $\Lambda(f)=\max_M\Lambda_M(Y)$, with value zero
+if $Y$ is empty or there are fewer than two input bits.
+
+\begin{theorem}[Fractional covers and marked inputs]\label{thm:mass}
+The minimum total nonnegative weight of rectangles in $\mathcal R_M(Y)$
+giving each point of $Y$ weight at least one is $2^{\Lambda_M(Y)}$. Moreover
+\begin{equation}\label{eq:adapt}
+ \Lambda_M(Y)=\max_\mu\min_{W:\,X\in W}\MI(X;W),\qquad X\sim\mu ,
+\end{equation}
+where $W$ takes values in $\mathcal R_M(Y)$ and containment holds almost
+surely. For every Boolean function on $d$ bits,
+\[
+ \Gamma(f)\le\Lambda(f)\le\log\big(c(d+1)\den(f)\big)
+\]
+for the constant in Corollary~\ref{cor:affine}. On a nonempty affine
+support, $\Lambda_M(Y)=\min_{\pi\in\Cset_M}\rho_\pi(Y)$ for each $M$.
+\end{theorem}
+\begin{proof}
+The dual linear program maximizes $\sum_x a_x$ subject to $a_x\ge0$ and
+$\sum_{x\in W}a_x\le1$ for every allowed rectangle. Normalizing a nonzero
+packing to a probability law, or scaling a law by the reciprocal of its
+largest rectangle mass, gives the first claim by linear programming duality.
+For \eqref{eq:adapt} take an optimal fractional cover of weight $K$.
+Sample a rectangle according to its normalized weights, conditioning on
+containing the input $x$. Its divergence from the unconditioned law is
+at most $\log K$, since the conditioning event has probability at least
+$1/K$. Averaging bounds mutual information from above. Conversely, take
+a maximizing law for $b_M$. Conditional on $W$, the law of $X$ is supported
+on a set of original mass at most $1/K$. Its divergence from the original
+law is at least $\log K$. Averaging gives the reverse bound.
+
+For an affine support the uniform law and the coset cover give matching
+bounds by Theorem~\ref{thm:coset}. Lift any law on a coordinate restriction
+to the corresponding subcube and keep its marks. Intersecting a balanced
+rectangle with that subcube and removing fixed bits gives a balanced true
+rectangle or the empty set. This proves $\Gamma\le\Lambda$. Finally the
+fractional minimum is at most $R_M(Y)$, so Corollary~\ref{lem:circuit}
+gives the upper bound.
+\end{proof}
+
+In \eqref{eq:adapt} the choice of cut may depend on the input. This differs
+from first sampling a partition independently as in Section~\ref{sec:entropy}.
+In Example~\ref{ex:common}, with the two indicated cuts allowed, the analogous
+fractional minimum is two. Each rectangle stays in a single summand and two
+rectangles suffice. The covering exponent of tensor powers is $\log(2\sqrt d)>\log 2$ for $d>1$.
+
+\paragraph{Changing the representation.}
+If $f(x)=\exists z\,g(x,z)$, then $\Lambda(f)\le\Lambda(g)$. Lift a law on
+true $x$ by choosing one witness for each $x$. Projecting a rectangle away
+from the witness coordinates preserves its product form and the balance of
+the marked $x$ bits. The projected rectangle is true for $f$ and has mass
+at least that of the original rectangle under the lifted law. This argument
+also allows fixed bits, permutations and independent flips.
+
+\begin{proposition}[Repeated input coordinates]\label{prop:repeat}
+Suppose $f$ is obtained by substituting constants and literals for the inputs
+of $g$. If $a$ distinct variables of $f$ occur in more than one position,
+then
+\[
+ \Lambda(f)\le\Lambda(g)+a,\qquad \Gamma(f)\le\Gamma(g)+a .
+\]
+\end{proposition}
+\begin{proof}
+We may suppose that $f$ has a true input and at least two variables. Fix a law on true inputs of $f$ and a marking of $r\ge2$ bits. Condition on a most
+probable assignment to the $a$ repeated variables. Its mass is at least
+$2^{-a}$. On the resulting subcube the predicate is a restriction of $g$
+up to flips, permutations and unused inputs. Unused inputs can be added
+by taking products with full cubes. If they carry marks, first omit those
+marks and then put the unused bits on either side as needed.
+
+More explicitly, let $r'$ count the marks on the remaining variables used
+in the substitution. A balanced cut of these variables can be extended to
+a balanced cut of all $r$ marks. Indeed, a side with between
+$\lceil r'/3\rceil$ and $\lfloor2r'/3\rfloor$ marks can reach
+$\lceil r/3\rceil$ if necessary by adding at most $r-r'$ marks.
+If $r'\le1$, put $\lceil r/3\rceil$ omitted marks alone on one side.
+In the latter case all the variables on that side are fixed or unused, so the entire true set on the conditioned subcube is a rectangle. Otherwise project the conditional law to the used variables.
+It admits a true balanced rectangle of mass at least $2^{-\Lambda(g)}$.
+Restoring the fixed values and allowing unused variables to vary freely
+gives a true balanced rectangle of original mass at least
+$2^{-a-\Lambda(g)}$.
+
+For $\Gamma$, start with a nonempty affine restriction of $f$ and its
+uniform law. The additional conditioning leaves a nonempty affine set.
+After removing unused coordinates, this is an affine restriction of $g$
+up to flips and permutations. The same proof now uses $\Gamma(g)$ on
+that restriction and the affine identity in Theorem~\ref{thm:mass} on
+the starting support.
+\end{proof}
+
+\subsection{Approximate covers with varying cuts}\label{subsec:approxrect}
+Suppose $Y$ is a coset as in Theorem~\ref{thm:coset} and $\mathcal C$ is
+a nonempty collection of cuts. Set $K=\min_{\pi\in\mathcal C}2^{\rho_\pi(Y)}$.
+As in the proof of
+Theorem~\ref{thm:robust}, at each cut the maximal boxes of $Y$ have equal
+sizes, with disjoint projections on each side.
+
+\begin{proposition}[Recall and precision on a coset]\label{prop:approxcover}
+Let $Z$ be a union of $r$ rectangles $W_i$, each using a cut in $\mathcal C$.
+For positive recall $p$ and precision $s$ relative to $Y$, write
+$\bar\ell=\sum_i|W_i|/|Z|$ for the average number of rectangles containing
+a point of $Z$. Then
+\[
+ r\bar\ell\ge psK,\qquad r\ge\sqrt{psK}.
+\]
+If $Z\subseteq Y$, then $r\ge pK$.
+\end{proposition}
+\begin{proof}
+Write the maximal boxes for the cut of $W=A\times B$ as $A_j\times B_j$.
+Put $a_j=|A\cap A_j|$ and $b_j=|B\cap B_j|$. Since
+$a_jb_j\le |Y|/K$, Cauchy--Schwarz gives
+\[
+ |W\cap Y|=\sum_j a_jb_j\le
+ \sqrt{|Y|/K}\sum_j\sqrt{a_jb_j}\le\sqrt{|Y|\,|W|/K}.
+\]
+Summing and applying Cauchy--Schwarz again gives
+$p^2|Y|^2\le r|Y|\bar\ell|Z|/K$. Substitute $|Z|=p|Y|/s$ and use $\bar\ell\le r$.
+If there are no false positives, each rectangle has size at most $|Y|/K$.
+\end{proof}
 
 \section{Two restrictions of encoded 3-SAT}\label{sec:sat}
 A circuit for 3-SAT reads the bits encoding a formula. Satisfiability asks whether
@@ -2305,11 +2546,75 @@ the witness and listing constructions, and the lower bound for satisfiability
 follows from Lemma~\ref{lem:sign}.
 \end{proof}
 
-\subsection{A four-vertex calculation}\label{subsec:small}
+\paragraph{Errors on the two restrictions.}
+The lower bounds remain exponential for approximate DNNFs if errors are
+controlled on the respective subcubes. Let $p,s$ be the recall and
+precision there, using $Y_G$ for the positive predicate or $Y_k$ for the
+negative predicate. If the original DNNF has size $S$, then
+Corollary~\ref{lem:circuit} and Proposition~\ref{prop:approxcover} give
+\[
+ c(N+1)S\ge\sqrt{ps}\,2^{B/2},\qquad
+ B=t/12\ \text{or}\ B=d/(128D),
+\]
+respectively. Thus the exponents retain their orders if
+$\log(1/(ps))=o(B)$. This concerns the distributions on the subcubes.
+Neither subcube has appreciable mass under the uniform law on all
+descriptions, since each fixes a number of coordinates tending to infinity.
+
+\subsection{Finite encodings and a four-vertex example}\label{subsec:small}
+The choice $D=128$ in Section~\ref{subsec:code} requires $k\ge2^{2048}$
+to ensure a positive message length per edge. This is a sufficient size
+for that asymptotic construction. A bound on a given instance can instead use the
+actual graph and code. Take a bipartite multigraph $G$ given by $D$ perfect matchings on parts of size $k$,
+$b\ge1$ bits per edge, $a=Db$, and a systematic map
+$E:\{0,1\}^a\to\{0,1\}^H$. Only the following property of its image is
+needed. For each codeword $z$, the sets of positions in which two other
+codewords differ from $z$ must intersect. Here the two other words are
+distinct from $z$ and from each other. Appending arbitrary check bits to
+a code with this property preserves it. In particular, the appended bits
+can be nonlinear.
+
+\begin{proposition}[An instance bound]\label{prop:finite}
+Let $Y$ and $M$ be the encoded relation and message marks obtained as in
+Section~\ref{subsec:code}. Write $\partial U$ for the multiset of edges
+with exactly one endpoint in $U$. For the uniform law $\nu$ on $Y$,
+\[
+ b_M(Y,\nu)\ \ge\
+ \min_{\substack{U\subseteq V(G)\\ |U|\le k}}
+ \max\left\{b|\partial U|,\
+ \left\lceil\frac{\lceil 2ka/3\rceil-a|U|}{2}\right\rceil\right\}.
+\]
+For $Dk\ge4$ this relation is a restriction of $1-f_m$ whenever
+\begin{align*}
+ m&\ge 4Dk-2+2k+D\,2^{2a-b},\\
+ 2^w&\ge \max\{3\cdot2^H,\ 2Dk+2k+D+2^{H+1}-3\}.
+\end{align*}
+\end{proposition}
+\begin{proof}
+Fix a point of a true rectangle. If both factors could change the word at a
+vertex, changing one factor at a time would give two nonempty disjoint sets
+of changed positions. Thus we may assign each vertex to one side as in
+Lemma~\ref{lem:word}. Let $U$ consist of the vertices assigned to the side
+with fewer vertices, breaking ties arbitrarily. Every edge crossing $U$
+has its label determined by either factor and hence fixed. Also the chosen
+side contains at least $\lceil 2ka/3\rceil$ message positions of which
+at most $a|U|$ can vary. Each fixed label bit accounts for at most two
+such positions. The two counts bound the number of fixed independent bits
+from below, proving the first assertion.
+
+In the construction of Lemma~\ref{lem:identifier} each color admits exactly $2^{2a-b}$ ordered
+pairs of messages that agree in that field. Injectivity gives the same
+count of passing word pairs. Adding the chain, the three implications per
+edge and one implication per vertex gives the clause count above. The
+two bounds on $2^w$ accommodate the two reserved intervals and the total
+number of names, respectively. The proof of the restriction uses only the
+tables of passing pairs.
+\end{proof}
+
+\paragraph{A four-vertex calculation.}
 Take the two perfect matchings of $K_{2,2}$, one bit per edge, and the code
-$E(x,y)=(x,y,x\xor y)$. In this example $D=k=a=2$, $b=1$, and $H=3$, independently
-of \eqref{eq:codeparams}. Each color admits eight passing pairs. We use the construction of Lemma~\ref{lem:identifier} and check the
-counts directly, since its large-parameter assumptions do not hold here.
+$E(x,y)=(x,y,x\xor y)$. Here $D=k=a=2$, $b=1$, and $H=3$, independently
+of \eqref{eq:codeparams}. Each color admits eight passing pairs. Proposition~\ref{prop:finite} applies directly.
 The selector chain, implications and two tables use $2+12+4+16=34$ clauses.
 The family reserves $4+4+2+16+1=27$ names, which fit in six bits at $m=34$.
 The fixed clauses mention the eleven names outside the arrays and the
@@ -2334,11 +2639,20 @@ Largest rectangle (entries) & 4 & 2 & 1\\
 \bottomrule
 \end{tabular}
 \end{center}
+The finite bound also gives two bits. For $U$ empty use the second
+term, and for one or two vertices at least two edges cross.
 For any cut of value two, the four cosets give a cover. Since each rectangle
 contains at most four of the 16 valid tuples, four rectangles are necessary even
-if each uses a different balanced cut. The resulting formula is satisfiable on exactly the other $4080$ inputs.
+if each uses a different balanced cut. The formula is satisfiable on exactly the other $4080$ inputs.
 
-Figure~\ref{fig:words} shows the four tuples of one rectangle. In the figure $a,b$
+For a nonlinear variant, append the bit $xy$ to each codeword. The
+number of clauses stays at 34 since the message fields are unchanged.
+The 43 reserved names fit in six bits and $3\cdot2^4\le64$. The same
+two-bit bound applies. It is attained by putting one left vertex and one right vertex
+on each side and fixing the two crossing labels. Each of the four choices
+of those labels gives a rectangle.
+
+Returning to the three-bit code, Figure~\ref{fig:words} shows the four tuples of one rectangle. In the figure $a,b$
 denote the two horizontal edge labels. Each vertex word supplies the low bits of
 an identifier in the formula. When $a=1$, the two top words $101$ and $110$ agree
 in their first field. Selecting the top edge would force its color variable and
@@ -2378,6 +2692,105 @@ low bits of a literal identifier in the construction of
 Lemma~\ref{lem:identifier}.}
 \end{figure}
 
+\subsection{What the two restrictions can distinguish}\label{subsec:limitsat}
+The preceding constructions give witnesses for lower bounds. How much do
+they determine about the complexity of a function away from those witnesses?
+
+\begin{theorem}[Agreement on the two subcubes]\label{thm:agreement}
+Fix the two restrictions used in the proof of Theorem~\ref{thm:sat} for
+each sufficiently large $m$. There is a family $g_m$ on the same $N$ bits
+that agrees with $f_m$ everywhere on both subcubes and satisfies
+\begin{align*}
+ \Gamma(g_m)&=\Theta(m),& \den(g_m)&=2^{\Theta(m)},\\
+ \Gamma(1-g_m)&=\Theta(N),& \den(1-g_m)&=2^{\Theta(N)} .
+\end{align*}
+The same orders hold for $\Lambda$ in place of $\Gamma$. The family $g_m$
+has polynomial-size circuits of depth at most three with unbounded fan-in
+AND and OR gates and literals at the leaves.
+\end{theorem}
+\begin{proof}
+Let $P$ and $Q$ be conjunctions testing the fixed coordinates of the sign
+and identifier restrictions, respectively. Evaluate each restricted
+predicate on its own free coordinates and put
+\[
+ g_m=(P\land\id_{Y_G})\lor(Q\land\neg\id_{Y_k}).
+\]
+On the intersection of the two subcubes both descriptions give $f_m$.
+Thus $g_m$ agrees with $f_m$ on their union. The first term is a conjunction
+of the fixed literals and four clauses per parity check. The second term
+asks for a failing edge under the guard $Q$. For each edge list the failing
+pairs of words, at most $2^{2H}\le k$ pairs, and for each pair form one
+conjunction specifying the two words and all literals of $Q$. Flatten the
+outer disjunction. This has depth at most three and polynomial size, counting
+even the literal occurrences.
+
+The second term is already a polynomial-size DNNF, since each conjunction
+uses distinct bits. For the first term, listing the $2^t$ allowed strings
+of the sign restriction and adjoining $P$ costs $O(N2^t)$ gates. For the
+complement, listing all accepted strings costs $O(N2^N)$. The lower bounds
+on $\Gamma$ follow from the same restrictions as in Theorem~\ref{thm:sat}.
+Theorem~\ref{thm:mass} now gives all the asserted orders.
+\end{proof}
+
+This construction is nonuniform. It gives no control away from the two
+subcubes. For instance, every formula with only
+positive literals is satisfiable, yet both guards fail on it since both
+restrictions fix negative signs. In particular, the full truth tables on the two subcubes,
+even together with the size estimates in Theorem~\ref{thm:sat}, cannot force
+a superpolynomial unrestricted circuit lower bound.
+
+More generally, on any $l\ge1$ coordinate subcubes of $\{0,1\}^d$ on each of
+which one polarity of a function has affine support, one ordinary circuit of
+size $O(l(d+1)^2)$ agrees with the function. An affine subspace is specified
+by at most $d$ parity equations, each testable by $O(d+1)$ gates. Use the
+appropriate polarity, conjoin with the subcube test, and take the disjunction.
+Agreement on intersections follows because the restrictions come from a
+single function. This argument applies even when the subcubes overlap and
+their union is large.
+
+\subsection{A non-affine application}\label{subsec:vertex}
+The distinction between $\Gamma$ and $\Lambda$ already occurs for a
+monotone formula with two literals per clause. We use the vertex-cover
+argument of Bova, Capelli, Mengel and Slivovsky \cite{BCMSexp} to compare
+the two bounds.
+
+\begin{proposition}[Vertex covers]\label{prop:vertex}
+For each $t\ge2$ there are graphs $G$ on $t$ vertices of maximum degree at most $40$ for
+which the vertex-cover predicate
+\[
+ v_G(x)=\bigwedge_{uv\in E(G)}(x_u\lor x_v)
+\]
+satisfies $\Gamma(v_G)=0$ and
+$\Lambda(v_G)\ge(t/12)\log(1+2^{-40})$.
+\end{proposition}
+\begin{proof}
+Every restriction of a monotone predicate has an upward closed true set.
+If this set is nonempty and affine, it contains the all-ones vector.
+Whenever coordinate $i$ can be zero, increasing just that bit from zero
+to one shows that the $i$th unit vector belongs to the direction space.
+Thus the set is a subcube, with cut value zero on every cut.
+
+Use the graph from Section~\ref{subsec:sign}. Each of the twenty
+permutations contributes at most two neighbors per vertex. Mark all the
+bits. In any balanced true rectangle, each crossing edge must have one
+endpoint fixed to one. Otherwise the two sides could independently set
+both endpoints to zero. The crossing matching therefore forces at least
+$t/12$ distinct ones.
+
+Take the uniform law on vertex covers. Complements are uniform independent
+sets. Conditioning on forced ones deletes those vertices and leaves a
+uniform independent set on the induced graph. At a remaining vertex $u$,
+map each independent set omitting $u$ to one containing it by deleting its
+neighbors and adding $u$. Each image has at most $2^{40}$ preimages.
+The conditional probability of omitting $u$ is at most
+$(1+2^{-40})^{-1}$. Multiplication over the forced vertices proves the claim.
+\end{proof}
+
+Thus Theorem~\ref{thm:mass} recovers an exponential DNNF lower bound even
+though all affine restrictions give zero. The displayed formula itself
+has linear size as an ordinary circuit. The larger class of supports
+does not remove the need for a circuit argument.
+
 \section{Reusing inputs at conjunctions}\label{sec:overlap}
 In the proof of Corollary~\ref{lem:circuit}, the inputs to a gate and those to its
 context can be chosen independently. What happens if a single AND gate has
@@ -2385,7 +2798,6 @@ children whose scopes intersect? The parity tests of Section~\ref{subsec:sign}
 give an example in which imposing agreement on the common inputs increases the
 minimum DNNF size exponentially.
 
-\newpage
 \subsection{The cost of one conjunction}
 \begin{theorem}[A single overlapping conjunction]\label{thm:onegate}
 There are predicates $A_t,B_t$ on $O(t)$ bits, each with a linear-size DNNF, for
@@ -2479,6 +2891,91 @@ Unrolling a polynomial-time decision algorithm would give polynomial-size
 circuits. The example of $\id_{Y_k}$ shows that circuits of this size can have the
 overlap required by the theorem. The size of unrestricted circuits for 3-SAT and
 the question of $\mathsf P$ versus $\mathsf{NP}$ \cite{Clay} remain open.
+
+\subsection{The cost of a gate context}\label{subsec:semantic}
+Knowing how many input positions a gate shares with its context may overstate the cost of the resulting constraint. For a balanced gate put $Y_g=\{x:g(x)=C_g(x)=1\}$. Let $b_g$
+be the minimum number of rectangles across $S_g\mid\bar S_g$ whose union
+is $Y_g$, with $b_g=0$ for the empty set. This is the Boolean rank of the
+matrix with rows $u$ satisfying $g$, columns $v$ on the remaining variables,
+and entries $C_g(u,v)$. The row decomposition in Theorem~\ref{thm:context}
+gives $b_g\le q_g$.
+
+\begin{theorem}[Witnessing gates]\label{thm:witnessing}
+Under the hypotheses of Theorem~\ref{thm:context}, let $\mathcal J$ be any
+set of balanced gates with $\bigcup_{g\in\mathcal J}Y_g=Y$. For any law
+$\mu$ on $Y$, put $b=b_M(Y,\mu)$. Then
+\[
+ 2^b\le R_M(Y)\le\sum_{g\in\mathcal J} b_g,\qquad
+ \Pr_{X\sim\mu}\{\exists g\in\mathcal J:\ X\in Y_g,\ b_g\le B\}
+ \le |\mathcal J|B\,2^{-b}\quad(B\ge0).
+\]
+In particular, if $G$ is a possibly random choice in $\mathcal J$ with
+$X\in Y_G$ almost surely, then
+\[
+ b\le \MI(X;G)+\E\log b_G .
+\]
+\end{theorem}
+\begin{proof}
+Each rectangle in a minimum cover for $Y_g$ is a balanced rectangle in
+$Y$. Its mass is at most $2^{-b}$. Combining the covers gives the first
+inequalities, and retaining only gates of rank at most $B$ gives the
+probability estimate. Given $X,G$, specify the index $J$ of a rectangle
+in the chosen cover of $Y_G$ containing $X$. For each pair $(G,J)$ of
+positive probability the conditional law of $X$ is supported on a set of
+$\mu$-mass at most $2^{-b}$. Its divergence from $\mu$ is at least $b$.
+Consequently
+\[
+ b\le\MI(X;G,J)\le\MI(X;G)+\HH(J\mid G)
+ \le\MI(X;G)+\E\log b_G .
+\]
+\end{proof}
+
+For example, for $l\ge2$ and $2l$ marked bits let $g(x)$ test odd parity of $l$ bits,
+let $h(x,y)=\bigvee_{i=1}^l(x_i\land y_i)$, and take $g\land h$ as output.
+Use smooth DNNFs with no shared gates, even at the leaves, for the two children. Parity uses the two
+parity states of each prefix, and the terms of $h$ can be padded with
+tautologies. Both sizes are polynomial in $l$. The gate $g$ reuses all
+$l$ bits at the root. Its $2^{l-1}$ rows are distinct, since testing
+$y=e_i$ reads the $i$th bit of the row. Yet $b_g=l$. The $l$ terms of $h$
+give a cover, and the rows $x=e_i$ and columns $y=e_j$ give an identity
+submatrix. In fact every balanced descendant in the $g$ circuit has
+rank at most $l$, since its internal context is independent of its scope
+and $h$ is a union of $l$ products of literals. In the $h$ circuit the
+corresponding bound is two, by splitting the outside parity test according
+to the parity on the gate's side of the cut.
+
+Apply Theorem~\ref{thm:witnessing} with all balanced gates to the smoothed
+circuit of Theorem~\ref{thm:overlap} and the uniform law on $Y_k$. Except on a fraction at most $s'2^{-d/(256D)}$ of the accepted inputs, every
+balanced witnessing gate has $b_g>2^{d/(256D)}$. This fraction tends to
+zero exponentially for $s'=2^{o(N)}$. The estimate is a necessary condition
+on a small circuit. Indeed the polynomial-size construction above for $\id_{Y_k}$ must itself meet the condition.
+
+\paragraph{Why a single overlap can suffice.}
+The conjunction in Theorem~\ref{thm:onegate} also shows the cost of
+identifying variables in Proposition~\ref{prop:repeat}. Give each incidence
+bit one copy in $A_t$ and a separate copy in $B_t$. With the copies
+independent the conjunction has a linear-size DNNF. Identifying each pair
+recovers an affine relation with cut value at least $t/12$ on the marks
+of that theorem, although no variable was used in more than two positions
+of the substitution. Thus a linear loss in the exponent is possible.
+
+There is a general reason for this sensitivity. Let a fan-in-two Boolean
+circuit of size $s$ compute $f(x)$ on $d$ bits. There exist DNNFs $A,B$
+of total size $O(s+d+1)$ such that
+\[
+ f(x)=\exists z\,\big(A(z)\land B(x,z)\big),
+\]
+with exactly one accepting $z$ for each true input. Give each gate input
+and output port a fresh bit, and add one port for the accepting output
+test. In $A$ check each gate truth table and the accepting port separately.
+These constant-size tests use disjoint bits. In $B$ require all ports of
+each signal to agree, including the original input bit for an input signal.
+Each equality test is the disjunction of two products of literals. The
+signal groups are disjoint, and their total length is linear in $s+d+1$.
+Evaluation in topological order proves existence and uniqueness on true
+inputs and impossibility on false inputs. Consequently, with existential
+projection allowed, a bound on the number of overlapping AND gates alone
+cannot distinguish this representation from general Boolean computation.
 
 \section{Formal polynomials and a conditional transfer}\label{sec:formal}
 Replacing OR by XOR changes the underlying arithmetic from that of the Boolean
@@ -2632,7 +3129,48 @@ Section~\ref{sec:overlap} it couples the two choices that would form a rectangle
 Here it allows the two factors of a product to contain the same variable, so the
 product may require multilinear reduction.
 
-\clearpage
+\subsection{Products after conditioning}\label{subsec:condition}
+For a Boolean function an input is \emph{essential} if changing just that
+input can change the value. Syntactic scopes can include inessential inputs.
+In the next criterion even the set of coordinates fixed in advance may
+vary from one part of the cube to another.
+
+\begin{proposition}[A conditional tradeoff]\label{prop:pieces}
+Let a size-$s$ XOR/AND circuit on $d$ bits compute $f$. Partition the cube
+into $L$ coordinate subcubes. Suppose that on each subcube, at each AND gate,
+the two restricted child functions have disjoint sets of essential free
+variables. Then $\ML(f)$ has a formal arithmetic circuit over $\FF_2$ of
+size $O(L(s+d+1))$.
+
+Under the arithmetic hypothesis, for $f_m$ or $1-f_m$ this implies
+\[
+ \log L+\log(s+N+1)=\Omega((\log m)^{4/3}).
+\]
+\end{proposition}
+\begin{proof}
+On one subcube replace fixed bits by constants. By uniqueness, the multilinear
+representative of a function omits every inessential variable, since one can
+first set that variable to zero. Induction now gives the multilinear
+representative at every gate. At a product the two polynomials use disjoint
+variables, even if their circuits share input gates. Multiply the output
+by the product of literals specifying the subcube. This product uses only
+fixed variables, so multilinearity is preserved. Sum over the disjoint
+subcubes. The result agrees with $f$ on the cube and is multilinear, proving
+the size bound.
+
+For the complement first add one. Restrict the resulting polynomial for
+$f_m$ to the graph inputs in Theorem~\ref{thm:lift}. Each graph bit occupies just one free input position, so the polynomial
+remains multilinear and equals $\ML(D_t)$. Taking its degree-$t$ component
+gives $\HC_t$ with only the polynomial overhead proved there. The arithmetic
+hypothesis yields the inequality.
+\end{proof}
+
+For instance, if all intersections of child scopes at AND gates are contained
+in a common set of $a$ inputs, fixing those inputs gives $L=2^a$. The
+conditional size lower bound remains superpolynomial when $a=O(\log m)$.
+A small intersection at each gate separately gives no such bound on the
+union of the intersections.
+
 \section{Conclusions and open problems}\label{sec:outlook}
 
 For a common label, the cut inequalities determine the asymptotic cost. For
@@ -2646,6 +3184,17 @@ restrictions of Section~\ref{sec:sat}, the least entropy over balanced cuts give
 the logarithm of the minimum rectangle cover size. The resulting bound $\Gamma$
 has the same order as the logarithm of the minimum DNNF size for each predicate.
 Decomposability enters in passing from a small circuit to a small cover.
+
+\paragraph{Applying the bounds to another problem.}
+Choose the input coordinates and the operations whose cost is to be bounded.
+For a coset use Theorem~\ref{thm:coset}. For a general support choose a law
+and marks as in Theorem~\ref{thm:mass}. Check which input bits a reduction
+identifies, since Proposition~\ref{prop:repeat} charges for those variables.
+For a circuit lower bound one still needs a bound on the number or the
+complexity of the rectangles supplied by the model. With arbitrary local
+relations, even a very expensive test on data available at one site has no
+wire cost. None of the Euclidean hypotheses in Sections~\ref{sec:geometry}
+and~\ref{sec:planar} enters the DNNF argument.
 
 \paragraph{Simultaneous pair demands.}
 In the five-site example of Proposition~\ref{prop:spindle}, the lower bound on the
@@ -2670,11 +3219,53 @@ tree attains the bound without loss. On a unit $k$-cycle the minimum cut is two,
 whereas packing spanning trees gives rate at most $k/(k-1)$ since each tree uses
 $k-1$ edges.
 
-\paragraph{Circuits with overlapping inputs.}
-Can one impose a condition on the residual functions of Theorem~\ref{thm:context}
-that bounds the number of rectangles while allowing large intersections of the
-input scopes? Theorems~\ref{thm:onegate} and~\ref{thm:overlap} show the limits of
-counting conjunctions whose inputs overlap.
+\newpage
+\paragraph{Unrestricted circuits.}
+For the encoding in Section~\ref{sec:sat}, membership in $\mathsf{NP}$ follows
+by guessing an assignment and checking the clauses. A superpolynomial
+lower bound against unrestricted Boolean circuits would therefore imply
+$\mathsf P\ne\mathsf{NP}$, since polynomial time gives polynomial-size
+circuits. This is a stronger goal than excluding a polynomial-time algorithm.
+A uniform algorithm may impose constraints on a family of circuits that
+are absent from a separate minimization at each length.
+
+Theorem~\ref{thm:agreement} rules out an inference from the two restrictions
+alone. A question for unrestricted circuits is whether one can bound the
+cost of satisfying many restrictions \emph{with the same gates}. For example,
+can one find a family of subcubes on which the required context matrices
+cannot all arise from a single small circuit? Such an argument must use more
+than agreement on polynomially many affine subcubes. The example following Theorem~\ref{thm:witnessing} shows that even a
+large rank at every witnessing gate on most true inputs of one subcube
+is compatible with small size. We have no bound on the joint cost
+that would resolve this question.
+
+\paragraph{The role of auxiliary variables.}
+There is a further test for any proposed extension of the method. Suppose
+a nonnegative quantity $Q$ on Boolean functions satisfies
+\[
+ Q(\exists z\,F(x,z))\le Q(F)
+ \quad\text{and}\quad
+ Q(A\land B)\le P\big(d+\den(A)+\den(B)\big)
+\]
+for all predicates $A,B$ on a common list of $d$ bits, with $P$ a fixed
+polynomial. Then $Q(f_m)$ is polynomially bounded, regardless of the
+unrestricted circuit complexity of 3-SAT.
+
+Indeed, let $V_m(x,a)$ test whether $a$ satisfies the description $x$.
+It has an ordinary circuit of polynomial size. For each literal position,
+a disjunction over the $2^w$ names selects the corresponding assignment
+bit by testing the identifier. The sign bit determines its polarity.
+Combining the literal values uses a constant number of gates per clause.
+Apply the port construction in Section~\ref{subsec:semantic} to this
+verifier. It gives DNNFs $A,B$ of polynomial size on polynomially many
+bits with
+\[
+ f_m(x)=\exists a,z\,\big(A(z)\land B(x,a,z)\big).
+\]
+The two proposed inequalities give the claim. The same argument applies
+to any predicate with a polynomial-size verification circuit and
+polynomially many witness bits. In particular, an invariant intended to be superpolynomial on
+$f_m$ must give up at least one of the two inequalities.
 
 \paragraph{Reproducibility.}
 The script \texttt{verify\_boolean\_tensor\_geometry\_reviewed.py} checks the
@@ -2684,7 +3275,9 @@ compares cut ranks with rectangle sizes in Section~\ref{subsec:small}. It also
 checks affine supports, the finite error bound, local filtering and degree
 extraction. A second script, \texttt{check\_boolean\_tensor\_geometry.py},
 includes independent checks of the four-site region, the encoded formulas
-and the arithmetic reductions. The proofs are independent of these computations.
+and the arithmetic reductions. The script \texttt{verify\_btg\_extensions.py} checks the coset,
+approximation and circuit examples of this version. The proofs are
+independent of these computations.
 
 \clearpage
 \appendix
@@ -2837,6 +3430,15 @@ N. Alon and A. Orlitsky.
 F. A. Behrend.
 \doi{10.1073/pnas.32.12.331}{On sets of integers which contain no three terms in arithmetical progression}.
 \emph{Proceedings of the National Academy of Sciences} \textbf{32} (1946), 331--332.
+\bibitem{BCMSexp}
+S. Bova, F. Capelli, S. Mengel and F. Slivovsky.
+A strongly exponential separation of DNNFs from CNF formulas.
+Preprint, 2014, revised 2015. \arx{1411.1995}.
+\bibitem{BCMS}
+S. Bova, F. Capelli, S. Mengel and F. Slivovsky.
+\href{https://ijcai.org/proceedings/2016/147}{Knowledge compilation meets communication complexity}.
+In \emph{Proceedings of the Twenty-Fifth International Joint Conference on
+Artificial Intelligence}, 2016, 1008--1013.
 \bibitem{BH}
 M. Braverman and Z. He.
 The multiple unicast conjecture is false.
