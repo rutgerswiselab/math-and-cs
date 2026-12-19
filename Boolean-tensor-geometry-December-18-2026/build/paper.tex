@@ -36,21 +36,23 @@
 
 \title[Boolean tensor geometry]{\large Boolean tensor geometry}
 \author{Yongfeng Zhang}
+\newcommand{\btgaffiliation}{Rutgers University}
 \date{December 18, 2026}
 \keywords{Boolean semiring, graph entropy, tensor restriction, fractional covers,
   induced matchings, metric geometry, decomposable circuits, 3-SAT}
 
-% Keep the date on the line immediately below the byline.
+% Center the affiliation between the author and the date.
 \makeatletter
 \let\btg@title\@settitle
-\renewcommand{\@settitle}{\global\topskip=18pt\relax\btg@title}
-\g@addto@macro\@maketitle{\vskip-10pt}
+\renewcommand{\@settitle}{\global\topskip=12pt\relax\btg@title}
+\g@addto@macro\@maketitle{\vskip-17pt}
 \let\btg@edition\@date
 \let\@date\@empty
 \renewcommand{\@setauthors}{%
   \begingroup
   \centering\large\authors\par
-  \vskip4pt\normalfont\normalsize\btg@edition\par
+  \normalfont\normalsize\btgaffiliation\par
+  \vskip4pt\btg@edition\par
   \endgroup}
 \renewcommand{\paragraph}{\@startsection{paragraph}{4}%
   \z@{.5\baselineskip \@plus .25\baselineskip \@minus .15\baselineskip}%
@@ -267,7 +269,8 @@ description. For satisfiability, varying literal signs gives a system of parity
 equations on $\Theta(m)$ bits. For unsatisfiability, varying parts of the variable
 names gives a system of shared labels on $\Theta(m\log m)$ bits.
 
-In both restrictions the accepted strings form a linear space. For an affine space
+The satisfiable sign strings and the unsatisfiable identifier strings each form
+a linear space on the free coordinates. For an affine space
 we determine the exact number of rectangles needed for a cover, even when each
 rectangle may choose its own cut from a prescribed family
 (Theorem~\ref{thm:coset}). Applying this formula to balanced cuts gives the bounds
@@ -281,7 +284,8 @@ predicate this gives an exponential lower bound even though every affine
 restriction has cut value zero (Proposition~\ref{prop:vertex}).
 
 A different issue arises when the circuit can reuse inputs. Theorem~\ref{thm:agreement}
-exhibits a polynomial-size circuit of depth at most three that agrees with
+exhibits a polynomial-size circuit of depth at most three with unbounded fan-in
+that agrees with
 3-SAT on both subcubes and has the same asymptotic DNNF sizes in both
 polarities. Theorem~\ref{thm:witnessing} measures the information required
 by a gate and its context without assuming disjoint inputs.
@@ -496,8 +500,8 @@ $W=\{X\}$. For a fixed channel, $\MI(X;W)=\HH(W)-\HH(W\mid X)$ is concave in the
 input law. Taking the infimum over channels preserves concavity.
 
 For a mixture of laws $\mu_j$ with weights $p_j$, we may reveal the component and
-then use an optimal witness for that component. By the chain rule the cost is at
-most $\HH(p)+\sum_j p_j h_\pi(T,\mu_j)$. For $0<\epsilon<1$ write each of
+then use an optimal witness for that component. Discarding the component
+index leaves a box witness. By data processing and the chain rule its cost is at most $\HH(p)+\sum_j p_j h_\pi(T,\mu_j)$. For $0<\epsilon<1$ write each of
 $\mu,\nu$ as a mixture of their normalized common part, of weight $1-\epsilon$,
 and a residual law of weight $\epsilon$. Apply the upper bound to $\mu$ and
 concavity to $\nu$. The common terms cancel, and the residual entropy is at most
@@ -564,9 +568,9 @@ Let $\Aset_\pi\subseteq\R^T$ be the convex hull of the indicators of $\pi$-boxes
 Its elements are precisely the vectors of inclusion probabilities of random boxes.
 This convex hull need not be downward closed. Its downward closure in the
 nonnegative orthant is the convex corner consisting of the vectors $0\le a'\le a$
-for some $a\in\Aset_\pi$. Passing to this corner leaves unchanged the minimum of
-any coordinatewise decreasing function and the constraints on nonnegative
-packings. Write
+for some $a\in\Aset_\pi$. Passing to this corner preserves the infimum of every coordinatewise
+nonincreasing function, as well as attainment whenever the infimum is a minimum.
+It also leaves the constraints on nonnegative packings unchanged. Write
 \[
  \Kset_\pi=\{b\in\R_{\ge0}^T:\ \sum_{x\in W}b(x)\le1\text{ for all }W\in\Wset_\pi(T)\}.
 \]
@@ -1248,7 +1252,8 @@ that these inequalities determine the asymptotic cost.
 
 Let $G=(V,E)$ be a connected undirected graph. For now, every vertex receives the
 label. A wire on edge $e$ with alphabet size $d_e$ costs $l_e\log d_e$, where
-$l_e>0$. The cost of a wire product is $\sum_e l_e\log d_e$. Combine parallel
+$l_e>0$. We hold the length vector $l=(l_e)_{e\in E}$ fixed.
+The cost of a wire product is $\sum_e l_e\log d_e$. Combine parallel
 wires by taking the product of their alphabets, and set $d_e=1$ on unused edges.
 
 For a fixed alphabet, sending the label along every edge of a spanning tree gives
@@ -1273,7 +1278,7 @@ to cuts so that the price of a bit on each edge $e$ is at most $l_e$.
 Let $C_G(n)$ be the minimum cost of a wire product on $G$ admitting $D(2^n)$ as a
 local image. Then
 \begin{equation}\label{eq:cost}
- n\tau_G\ \le C_G(n)\le n\tau_G+O_G(\sqrt n).
+ n\tau_G\ \le C_G(n)\le n\tau_G+O_{G,l}(\sqrt n).
 \end{equation}
 Suppose a union of $R$ local images of wire products on $G$ approximates $D(2^n)$
 with positive recall $p$ and precision $s$. If each wire product costs at most
@@ -1302,7 +1307,7 @@ whose alphabet has logarithmic size at least $at-K\sqrt t$ for a constant $K$
 depending only on the multigraph. Take $t=\lceil n/a+c\sqrt n\rceil$ with $c$
 sufficiently large for this fixed instance. The alphabet then has at least $2^n$
 symbols. Retain exactly $2^n$ of them. The total cost is
-$at\tau_G=n\tau_G+O_G(\sqrt n)$.
+$at\tau_G=n\tau_G+O_{G,l}(\sqrt n)$.
 
 Finally, for each prefix of $\lfloor\rho n\rfloor$ bits use one term that fixes
 the prefix and shares the remaining suffix by the preceding construction. An empty
@@ -1370,8 +1375,10 @@ The chosen mark therefore belongs to both subtrees. Place $z$ at the common poin
 and repeat.
 
 For a union of images, extend the same terminal placement separately for each
-term. Give auxiliary sites in different terms distinct names and use fixed symbols
-at sites absent from a term. No wire joins auxiliary sites belonging to different
+term. After testing a local constraint at an auxiliary site, output a single
+fixed symbol for every passing choice. Give auxiliary sites in different terms
+distinct names and use the same fixed symbols at absent sites. Padding the
+terminal tuples this way preserves both recall and precision. No wire joins auxiliary sites belonging to different
 terms. Subdivide the tree at the new images and again add weights for repeated
 cuts. Every edge still separates terminals. Thus the label shared by the
 terminals, with fixed symbols elsewhere, has price $n\tau(V,d)$, and the price of
@@ -1415,8 +1422,9 @@ subtour solution gives a feasible solution to \eqref{eq:LP}.
 For a tree metric the realizing tree itself supplies the dual weights. If the
 branch points are available as auxiliary sites, put one bit on each edge of the
 subtree spanning the recipients and impose equality at every vertex of that
-subtree. This attains the optimum even for one bit. For several labels use the
-subtree spanned by the recipients of each label. The same tree cuts charge each
+subtree. This attains the optimum even for one bit. With the same access to branch
+points, use the subtree spanned by the recipients of each label to realize
+several labels. The same tree cuts charge each
 label the length of its subtree times the logarithm of its alphabet size. Their
 sum is therefore the exact minimum cost of realizing all the labels together.
 
@@ -2199,7 +2207,9 @@ For \eqref{eq:adapt} take an optimal fractional cover of weight $K$.
 Sample a rectangle according to its normalized weights, conditioning on
 containing the input $x$. Its divergence from the unconditioned law is
 at most $\log K$, since the conditioning event has probability at least
-$1/K$. Averaging bounds mutual information from above. Conversely, take
+$1/K$. The mean divergence from the unconditioned law equals the mutual
+information plus the divergence of the output law from that reference law,
+as in the proof of Theorem~\ref{thm:dual}. This gives the upper bound. Conversely, take
 a maximizing law for $b_M$. Conditional on $W$, the law of $X$ is supported
 on a set of original mass at most $1/K$. Its divergence from the original
 law is at least $\log K$. Averaging gives the reverse bound.
@@ -2548,16 +2558,18 @@ follows from Lemma~\ref{lem:sign}.
 
 \paragraph{Errors on the two restrictions.}
 The lower bounds remain exponential for approximate DNNFs if errors are
-controlled on the respective subcubes. Let $p,s$ be the recall and
-precision there, using $Y_G$ for the positive predicate or $Y_k$ for the
-negative predicate. If the original DNNF has size $S$, then
+controlled on the respective subcubes. Count inputs uniformly on the
+chosen subcube, using $Y_G$ as the target for satisfiability or $Y_k$
+for unsatisfiability. Suppose the intersection of the target with the
+restricted accepting set is nonempty, so recall $p$ and precision $s$
+are positive. If the original DNNF has size $S$, then
 Corollary~\ref{lem:circuit} and Proposition~\ref{prop:approxcover} give
 \[
  c(N+1)S\ge\sqrt{ps}\,2^{B/2},\qquad
  B=t/12\ \text{or}\ B=d/(128D),
 \]
-respectively. Thus the exponents retain their orders if
-$\log(1/(ps))=o(B)$. This concerns the distributions on the subcubes.
+respectively. Thus $\log S=\Omega(B)$ when $\log(1/(ps))=o(B)$.
+These guarantees are local to the chosen subcube.
 Neither subcube has appreciable mass under the uniform law on all
 descriptions, since each fixes a number of coordinates tending to infinity.
 
@@ -2724,18 +2736,19 @@ conjunction specifying the two words and all literals of $Q$. Flatten the
 outer disjunction. This has depth at most three and polynomial size, counting
 even the literal occurrences.
 
-The second term is already a polynomial-size DNNF, since each conjunction
-uses distinct bits. For the first term, listing the $2^t$ allowed strings
+Replacing each conjunction and disjunction by a binary tree gives a
+polynomial-size DNNF for the second term, since each conjunction uses
+distinct bits. For the first term, listing the $2^t$ allowed strings
 of the sign restriction and adjoining $P$ costs $O(N2^t)$ gates. For the
 complement, listing all accepted strings costs $O(N2^N)$. The lower bounds
 on $\Gamma$ follow from the same restrictions as in Theorem~\ref{thm:sat}.
 Theorem~\ref{thm:mass} now gives all the asserted orders.
 \end{proof}
 
-This construction is nonuniform. It gives no control away from the two
-subcubes. For instance, every formula with only
-positive literals is satisfiable, yet both guards fail on it since both
-restrictions fix negative signs. In particular, the full truth tables on the two subcubes,
+The construction is nonuniform. Outside the two subcubes, $g_m$ is zero
+and may disagree with $f_m$. For instance, every formula with only positive
+literals is satisfiable, yet both guards fail since both restrictions fix
+negative signs. In particular, the full truth tables on the two subcubes,
 even together with the size estimates in Theorem~\ref{thm:sat}, cannot force
 a superpolynomial unrestricted circuit lower bound.
 
@@ -2878,9 +2891,14 @@ logarithm is zero. Since $d=\Theta(N)$ and smoothing costs a polynomial factor,
 any subsequence with $w_*/d\to0$ would contradict \eqref{eq:overlap}.
 \end{proof}
 
-For an ordinary circuit computing $f_m$, use De Morgan's laws to compute both
-polarities of each gate in negation normal form with linear overhead. Apply the
-theorem to the negative output. This conversion need not preserve decomposability.
+For a circuit computing $f_m$ with binary AND and OR gates and unary NOT
+gates, De Morgan's laws give both polarities of every gate in an NNF of
+linear size. For unbounded fan-in AND and OR, first replace each gate by
+a binary tree. The overhead is linear in the total number of gates and
+wires. Even if only gates are counted, after removing duplicate inputs
+to each gate there are at most quadratically many wires in the number of
+gates including leaves. Apply the theorem to the negative output. These
+conversions need not preserve decomposability.
 
 The proof of \eqref{eq:overlap} applies to any smoothed NNF computing
 $\id_{Y_k}$ with the same marks. Conjoin the word tests first, then add the
@@ -2932,9 +2950,9 @@ Consequently
 
 For example, for $l\ge2$ and $2l$ marked bits let $g(x)$ test odd parity of $l$ bits,
 let $h(x,y)=\bigvee_{i=1}^l(x_i\land y_i)$, and take $g\land h$ as output.
-Use smooth DNNFs with no shared gates, even at the leaves, for the two children. Parity uses the two
-parity states of each prefix, and the terms of $h$ can be padded with
-tautologies. Both sizes are polynomial in $l$. The gate $g$ reuses all
+Use a smooth DNNF for each child, with no gate or leaf common to the
+two circuits. Within the parity circuit reuse the two states of each prefix.
+Pad the terms of $h$ with tautologies. Both sizes are polynomial in $l$. The gate $g$ reuses all
 $l$ bits at the root. Its $2^{l-1}$ rows are distinct, since testing
 $y=e_i$ reads the $i$th bit of the row. Yet $b_g=l$. The $l$ terms of $h$
 give a cover, and the rows $x=e_i$ and columns $y=e_j$ give an identity
@@ -2965,9 +2983,9 @@ of total size $O(s+d+1)$ such that
 \[
  f(x)=\exists z\,\big(A(z)\land B(x,z)\big),
 \]
-with exactly one accepting $z$ for each true input. Give each gate input
-and output port a fresh bit, and add one port for the accepting output
-test. In $A$ check each gate truth table and the accepting port separately.
+with exactly one accepting $z$ for each true input. Give input variable a source signal and implement negation by a unary gate.
+Give each input and output port of each operation a fresh bit, and add
+one port for the accepting output test. In $A$ check each gate truth table and the accepting port separately.
 These constant-size tests use disjoint bits. In $B$ require all ports of
 each signal to agree, including the original input bit for an input signal.
 Each equality test is the disjunction of two products of literals. The
@@ -3020,7 +3038,9 @@ Let $D_t$ indicate that the graph contains a directed Hamiltonian cycle and $E_t
 that its entire edge set is a single such cycle.
 
 \paragraph{Arithmetic hypothesis.}
-We take the following instance of \cite[Theorem~1.1]{Claude} as a hypothesis. For
+Here arithmetic circuits have binary sums and products. Variables and
+constants count as gates. We take the following instance of
+\cite[Theorem~1.1]{Claude} as a hypothesis. For
 some $c>0$ and all sufficiently large $t$, every formal arithmetic circuit over
 $\FF_2$ computing $\HC_t$ has more than $2^{c(\log t)^{4/3}}$ gates. We use only
 the assertion over $\FF_2$ and have not independently checked the associated
@@ -3136,7 +3156,7 @@ In the next criterion even the set of coordinates fixed in advance may
 vary from one part of the cube to another.
 
 \begin{proposition}[A conditional tradeoff]\label{prop:pieces}
-Let a size-$s$ XOR/AND circuit on $d$ bits compute $f$. Partition the cube
+Let a binary XOR/AND circuit of size $s$ on $d$ bits compute $f$. Partition the cube
 into $L$ coordinate subcubes. Suppose that on each subcube, at each AND gate,
 the two restricted child functions have disjoint sets of essential free
 variables. Then $\ML(f)$ has a formal arithmetic circuit over $\FF_2$ of
@@ -3219,7 +3239,7 @@ tree attains the bound without loss. On a unit $k$-cycle the minimum cut is two,
 whereas packing spanning trees gives rate at most $k/(k-1)$ since each tree uses
 $k-1$ edges.
 
-\newpage
+
 \paragraph{Unrestricted circuits.}
 For the encoding in Section~\ref{sec:sat}, membership in $\mathsf{NP}$ follows
 by guessing an assignment and checking the clauses. A superpolynomial
@@ -3234,9 +3254,10 @@ alone. A question for unrestricted circuits is whether one can bound the
 cost of satisfying many restrictions \emph{with the same gates}. For example,
 can one find a family of subcubes on which the required context matrices
 cannot all arise from a single small circuit? Such an argument must use more
-than agreement on polynomially many affine subcubes. The example following Theorem~\ref{thm:witnessing} shows that even a
-large rank at every witnessing gate on most true inputs of one subcube
-is compatible with small size. We have no bound on the joint cost
+than agreement on polynomially many coordinate subcubes on each of which
+one polarity has affine support. The application of Theorem~\ref{thm:witnessing}
+shows that even a large rank at every balanced witnessing gate on most
+true inputs of one subcube is compatible with small size. We have no bound on the joint cost
 that would resolve this question.
 
 \paragraph{The role of auxiliary variables.}
@@ -3276,7 +3297,9 @@ checks affine supports, the finite error bound, local filtering and degree
 extraction. A second script, \texttt{check\_boolean\_tensor\_geometry.py},
 includes independent checks of the four-site region, the encoded formulas
 and the arithmetic reductions. The script \texttt{verify\_btg\_extensions.py} checks the coset,
-approximation and circuit examples of this version. The proofs are
+approximation and circuit examples, including the substitution bound
+of Proposition~\ref{prop:repeat} and the conditioning argument of
+Proposition~\ref{prop:pieces} on three inputs. The proofs are
 independent of these computations.
 
 \clearpage
