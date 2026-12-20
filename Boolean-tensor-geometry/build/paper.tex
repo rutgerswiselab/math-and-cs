@@ -14,9 +14,9 @@
 \usepackage[depth=3]{bookmark}
 \hypersetup{pdftitle={Boolean tensor geometry},
   pdfauthor={Yongfeng Zhang},
-  pdfsubject={Entropy, exact local conversion, and decomposable circuits for 3-SAT},
+  pdfsubject={Shared gates, parity checks and encoded 3-SAT},
   pdfkeywords={Boolean semiring, graph entropy, tensor restriction, fractional covers,
-    induced matchings, metric geometry, decomposable circuits, 3-SAT}}
+    metric geometry, decomposable circuits, unrestricted Boolean circuits, parity checks, 3-SAT}}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
@@ -37,22 +37,19 @@
 \title[Boolean tensor geometry]{\large Boolean tensor geometry}
 \author{Yongfeng Zhang}
 \newcommand{\btgaffiliation}{Rutgers University}
-\date{December 18, 2026}
+\date{}
 \keywords{Boolean semiring, graph entropy, tensor restriction, fractional covers,
-  induced matchings, metric geometry, decomposable circuits, 3-SAT}
+  metric geometry, decomposable circuits, unrestricted Boolean circuits, parity checks, 3-SAT}
 
-% Center the affiliation between the author and the date.
+% Center the affiliation below the author.
 \makeatletter
 \let\btg@title\@settitle
 \renewcommand{\@settitle}{\global\topskip=12pt\relax\btg@title}
 \g@addto@macro\@maketitle{\vskip-17pt}
-\let\btg@edition\@date
-\let\@date\@empty
 \renewcommand{\@setauthors}{%
   \begingroup
   \centering\large\authors\par
   \normalfont\normalsize\btgaffiliation\par
-  \vskip4pt\btg@edition\par
   \endgroup}
 \renewcommand{\paragraph}{\@startsection{paragraph}{4}%
   \z@{.5\baselineskip \@plus .25\baselineskip \@minus .15\baselineskip}%
@@ -95,6 +92,10 @@
 \newcommand{\diag}{\operatorname{diag}}
 \newcommand{\den}{\operatorname{DNNF}}
 \newcommand{\FF}{\mathbb F}
+\newcommand{\CB}{C_{\mathrm B_2}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\aff}{\operatorname{aff}}
+\newcommand{\sq}[1]{#1^{\langle 2\rangle}}
 \newcommand{\ML}{\operatorname{ML}}
 \newcommand{\HC}{\mathrm{HC}}
 \newcommand{\prj}{\operatorname{pr}}
@@ -104,32 +105,37 @@
 
 \begin{document}
 \begin{abstract}
-We study the cost of sharing a label among finitely many sites. A wire carries a
-symbol visible at its endpoints. Each site tests its proposed output against the
-incident symbols. The outputs form an entry of a Boolean tensor if some assignment
-to the wires passes all the tests.
+We study Boolean tensors by recording the functions available at
+each step of a computation. With a cost for each step, the shortest
+path to a target gives its binary circuit size up to output polarity.
+An integral covering problem measures the cost of a final sum of
+products. For encoded 3-SAT on $N$ bits, a mixed difference across
+clauses recovers satisfiability on a smaller input.
 
-For one common label, we prove that the asymptotic cost per bit is the minimum
-cost of assigning capacities to the wires so that every cut has capacity at least
-one. For the complete graph on points in the plane, with cost per bit equal to
-Euclidean distance, the minimum is half the perimeter of the convex hull exactly
-when all the points lie on its boundary.
+With $w$ bits per variable name, the satisfiability predicate for
+at least two clauses has degree $N-w-1$ over $\FF_2$. A circuit
+of size $O(N(\log\log N)^2)$ nevertheless agrees with it on all
+coefficients in the highest $(1/2+o(1))(\log N)^2$ degree levels.
+We bound the number of parity checks needed in a fixed list and
+construct short checks after almost every affine shear of a given
+sequence of quadratic operations.
 
-Our lower bounds measure how much information a Cartesian box reveals about a
-random entry it contains. We obtain spectral points, a formula for the cost of
-covering tensor powers and a bound on the effect of missing and extra entries. For
-several labels we construct examples in which every partition bound permits unit
-rate, yet the optimal rate tends to zero. Conditional entropies on a tree give the
-exact rate.
+For uniformly generated computations, pruning a search by a basis
+of evaluations gives a parity criterion equivalent to
+$\mathsf P\ne\mathsf{NP}$. Whether the criterion holds at every polynomial time bound remains open.
+Assuming an external list-distinctness estimate, we obtain an
+$\Omega_\varepsilon(N(\log N)^\sigma)$ binary gate lower bound for
+some $\sigma>0$, even after adding a polynomial of degree $d$ and
+changing $t$ answers when $d+\log(1+t)\le(1-\varepsilon)N$.
 
-For cosets in products of finite groups we obtain exact cover sizes.
-For arbitrary supports a fractional cover bound uses the mass of the largest
-allowed rectangle under an optimized input law. We apply the coset formula to
-3-SAT with $m$ clauses encoded in $N=\Theta(m\log m)$ bits. The minimum size of a
-decomposable negation normal form is $2^{\Theta(m)}$ for satisfiability and
-$2^{\Theta(N)}$ for unsatisfiability. A polynomial-size circuit of depth three with unbounded fan-in agrees with 3-SAT on both restrictions used in the proof.
-We give necessary conditions on the contexts of gates in circuits with
-overlapping inputs.
+For local tests we characterize the cost of a common label by cut
+capacities, determine when the planar optimum is half the convex hull
+perimeter and compute covering rates by box entropy. For $m$ clauses
+the minimum sizes of decomposable negation normal forms are
+$2^{\Theta(m)}$ for satisfiability and $2^{\Theta(N)}$ for unsatisfiability.
+The restrictions giving these bounds admit a common polynomial-size
+circuit.
+
 \end{abstract}
 
 \makeatletter
@@ -141,6 +147,77 @@ overlapping inputs.
 \makeatother
 
 \section{Introduction}\label{sec:intro}
+
+A gate can be expensive to compute and inexpensive to use again.
+What geometric object records this distinction? For a Boolean
+function, viewed as a tensor with one index for each input bit,
+we take a point to be a set of available functions on the same
+inputs. A step enlarges this set. Its length counts the gates
+used to form the new value. A path to the target may use the same
+intermediate value on many later steps. This makes the order in
+which the functions become available part of the problem.
+
+\subsection{Computing on a common set of inputs}
+For example, over $\FF_2$ consider the product of the parity of $a$
+bits and the parity of $b$ other bits. Expanding the product gives
+$ab$ monomials. A circuit can first compute both parities and then
+multiply, using exactly $a+b-1$ binary gates. If one instead supplies
+every linear combination for free, a single multiplication suffices.
+Sections~\ref{sec:shared}--\ref{sec:ordered} compare these costs.
+Theorem~\ref{thm:exactpath} gives the path length for the full binary
+basis. Theorem~\ref{thm:residual} measures the cost of completing a
+given prefix by testing sets of columns whose total weight fits the
+remaining budget.
+
+Let $f_m$ be satisfiability of the $m$-clause descriptions of
+Section~\ref{sec:sat}, of length $N=\Theta(m\log m)$. For a partition
+$\mathcal B$ of the bits let $D$ sum a function modulo two on each
+cube obtained by varying two settings in each of $k$ blocks.
+Our circuit question concerns
+\[
+ Q_{\mathcal B,k}(f_m)=\min\{\CB(g): Dg=Df_m\},
+\]
+where $\CB$ counts binary gates with arbitrary truth tables. A
+representative $g$ can differ from $f_m$ by an arbitrary sum of
+functions of fewer than $k$ blocks. If the blocks are clauses and
+$k=3$, this includes arbitrary interactions between pairs of clauses.
+Nevertheless we can recover $f_{\lfloor m/4\rfloor}$ from eight
+evaluations of $g$ (Theorem~\ref{thm:guard}). Thus even after taking
+these differences a superpolynomial lower bound is equivalent to
+excluding polynomial-size circuits for the original family.
+
+We give two quantitative results about this formulation.
+First, a single contraction can sum over every setting of the
+varying bits. Using only the list-distinctness estimate
+\eqref{eq:LD} from \cite{Nine} as an external lower bound, we obtain
+a superlinear bound uniform in the prefix, even when the order of
+differencing grows linearly with the number of clauses
+(Corollary~\ref{cor:robustprefix}). Disjoint copies of the encoding
+also allow arbitrary exceptional inputs (Theorem~\ref{thm:adderrors}).
+Second, all affordable completions of all prefixes of cost at most
+$s$ can be tested in a common space of $O(s\log(N+s))$ binary
+coordinates (Proposition~\ref{prop:jointtest}). Finding a separation
+there for every prefix at every polynomial budget remains open.
+Proposition~\ref{prop:volumelimit} explains why the volume argument
+cannot by itself resolve this question.
+
+For the uniform question there is a different test. Form a list of
+circuits printed by short programs in a given polynomial time bound.
+Compute their eight-point differences on successive restrictions of
+one formula. In a search for an assignment, keep only a basis of the
+vectors of answers. If some fixed linear combination gives the truth
+on every restriction, at least one satisfying branch always survives.
+The coefficients can be unknown. Theorem~\ref{thm:uniform} shows that
+$\mathsf P\ne\mathsf{NP}$ is equivalent to a failure of this search
+on some satisfiable input for each polynomial time bound at arbitrarily
+large lengths. A failure yields a common check against the whole list. The size
+of this check must grow with the time exponent in the sense of
+Proposition~\ref{prop:residue}.
+
+\subsection{Sharing a symbol among sites}
+A simpler cost arises when a shared value can be chosen existentially
+and only its alphabet is charged. This is the setting in which we
+first develop the local geometry of Boolean tensors.
 
 Write an $n$-bit string at each vertex of a unit equilateral triangle. How much
 wire capacity is needed to test whether the three strings agree?
@@ -163,7 +240,7 @@ sites and charge each bit the length of its wire. The convex hull is unchanged,
 yet the minimum cost rises to $(1+1/\sqrt3)n+O(\sqrt n)$ (Figure~\ref{fig:2}). We
 determine when half the perimeter gives the optimal cost per bit.
 
-\subsection{Sharing a label by local tests}
+\paragraph{Local tests.}
 The set of tuples accepted by local tests is a Boolean tensor. The wire symbols
 are existentially quantified. We charge for the wire alphabets and allow the local
 tests to have arbitrary complexity.
@@ -283,12 +360,65 @@ the choice of a rectangle's cut depend on the input. For a vertex-cover
 predicate this gives an exponential lower bound even though every affine
 restriction has cut value zero (Proposition~\ref{prop:vertex}).
 
-A different issue arises when the circuit can reuse inputs. Theorem~\ref{thm:agreement}
-exhibits a polynomial-size circuit of depth at most three with unbounded fan-in
-that agrees with
-3-SAT on both subcubes and has the same asymptotic DNNF sizes in both
-polarities. Theorem~\ref{thm:witnessing} measures the information required
-by a gate and its context without assuming disjoint inputs.
+Theorem~\ref{thm:agreement} gives a polynomial-size circuit of depth
+at most three with unbounded fan-in agreeing with $f_m$ on both subcubes.
+It has the same asymptotic DNNF sizes in both polarities.
+Theorem~\ref{thm:perms} varies one matching in the second construction.
+The incidence matrix of the resulting subspaces contains an identity
+submatrix of order $2^{\Theta(N)}$. A single polynomial-size CNF still
+recognizes all of them when given the appropriate formula descriptions.
+Theorem~\ref{thm:witnessing} measures the information required by a gate
+and its context when inputs can overlap.
+
+\subsection{The cost of computing a shared value}
+To compare many restrictions, let $\Omega$ be their union and record the
+values of each gate on all of $\Omega$. The two operands $u,v$ of a
+binary gate determine its output as a linear combination of $1,u,v,uv$
+over $\FF_2$. This suggests measuring how many dimensions must be added
+to the span of the affine functions before the desired output can be
+generated by sums of products. We write $r_\Omega(f)$ for the minimum
+in Definition~\ref{def:generation}. Theorem~\ref{thm:gatespace} gives
+\[
+ r_\Omega(f)\le \CB^\Omega(f)\le O\big((n+1+r_\Omega(f))^3\big),
+\]
+where $\CB^\Omega(f)$ counts binary gates in one circuit on $n$ bits
+agreeing with $f$ throughout $\Omega$.
+
+Suppose the values already computed on $x$ are recorded together with
+the inputs and the constant one in a column $v(x)$. The possible outputs
+of one more quadratic operation are linear combinations of the entries
+of $v(x)v(x)^\top$. Such an operation can distinguish the two values of
+$f$ exactly when the corresponding affine hulls of matrices are disjoint
+(Theorem~\ref{thm:affinehulls}). An intersection gives a parity check
+on inputs. At $s=\lfloor n\log n\rfloor$, a fixed list supplying a nonempty
+check for every sequence of $s-1$ operations on the $n$-cube must
+have $2^{\Omega(n(\log n)^3)}$ members, even if the checks need only
+annihilate the matrices (Theorem~\ref{thm:longlist}). In the other
+direction, for each fixed polynomial-length sequence a random affine
+shear of the input permits a short check detecting $f_m$ except with
+probability $2^{-\Omega(N^2)}$ (Theorem~\ref{thm:shearsat}). The
+exception may include the original sequence.
+
+Corollary~\ref{cor:gatebridge} relates the two circuit bounds. For a
+nonempty affine support of codimension $c\ge1$ its indicator has cost
+$r=c-1$, even when the number of rectangles is exponential in $c$.
+For encoded 3-SAT with $m\ge2$ and $w=\lceil\log(m+1)\rceil$ we obtain
+\[
+ \deg_{\FF_2} f_m=N-w-1,\qquad r(f_m)\ge N-w-2
+\]
+(Proposition~\ref{prop:gsdegree}). High degree has a precise limitation.
+A circuit with $o(N\log N)$ binary gates matches every coefficient
+of $f_m$ in the top $(1/2+o(1))(\log N)^2$ degree levels. We locate
+the first degree at which this circuit disagrees, and show that
+the difference still contains smaller instances of satisfiability
+(Corollary~\ref{cor:topagreement} and \eqref{eq:residualcost}).
+
+The composition theorem of Yianni and Allahyar \cite{Yianni} gives
+$\CB(f_m)\ge(17/7-o(1))N$ for this encoding
+(Proposition~\ref{thm:robustsat}). Section~\ref{sec:volume} gives a
+superlinear estimate for the gate count subject to \eqref{eq:LD}.
+The corresponding question for the dimension with free linear
+combinations remains open.
 
 \subsection{Relation to earlier work}
 We use Strassen's theory of asymptotic spectra \cite{Strassen,Zuiddam,WZ}. The
@@ -314,8 +444,18 @@ essential variables only after conditioning on a partition into subcubes.
 Sections~\ref{sec:algebra}--\ref{sec:rates} develop local conversion and box
 entropy. Sections~\ref{sec:geometry}--\ref{sec:planar} treat approximation and the
 cost of one common label. Sections~\ref{sec:limits} and~\ref{sec:hier} study
-simultaneous demands. Sections~\ref{sec:circuits}--\ref{sec:formal} apply the
-theory to circuits. Section~\ref{sec:outlook} gives open problems.
+simultaneous demands. Sections~\ref{sec:circuits}--\ref{sec:overlap}
+pass from covers to gates and their contexts. Section~\ref{sec:formal}
+considers formal polynomials. Sections~\ref{sec:shared} and~\ref{sec:hulls}
+study unrestricted gates, affine hulls of evaluations and agreement
+on high-degree coefficients.
+Section~\ref{sec:ordered} gives the exact cost of a shared computation
+and Section~\ref{sec:guard} recovers satisfiability from differences.
+Section~\ref{sec:volume} compares circuits and tensor contractions.
+Section~\ref{sec:adaptive} compares fixed lists of checks with checks
+chosen after inspecting a computation. Section~\ref{sec:uniform} treats uniform generation
+and search.
+Section~\ref{sec:outlook} gives open problems.
 
 
 \section{Finite relations and local conversion}\label{sec:algebra}
@@ -2303,14 +2443,14 @@ $p^2|Y|^2\le r|Y|\bar\ell|Z|/K$. Substitute $|Z|=p|Y|/s$ and use $\bar\ell\le r$
 If there are no false positives, each rectangle has size at most $|Y|/K$.
 \end{proof}
 
-\section{Two restrictions of encoded 3-SAT}\label{sec:sat}
+\section{Restrictions of encoded 3-SAT}\label{sec:sat}
 A circuit for 3-SAT reads the bits encoding a formula. Satisfiability asks whether
 some assignment to the variables named in the formula makes every clause true. To
 specify the encoding, fix $m$ clauses with three literal positions each. Each
 position contains a $w$-bit identifier naming one of $2^w$ variables and a sign
 bit, with one denoting a positive literal. Put
 \[
- w=\lceil\log(m+1)\rceil,\qquad N=3m(w+1).
+ w=w(m)=\lceil\log(m+1)\rceil,\qquad N=3m(w+1).
 \]
 Every identifier is legal. We allow repetitions, unused names, and tautological
 clauses. Let $f_m:\{0,1\}^N\to\{0,1\}$ take the value one precisely when the
@@ -2761,6 +2901,88 @@ Agreement on intersections follows because the restrictions come from a
 single function. This argument applies even when the subcubes overlap and
 their union is large.
 
+\subsection{Agreement on exponentially many restrictions}\label{subsec:perms}
+The general construction in Section~\ref{subsec:limitsat} pays for each subcube separately.
+In the identifier construction a single circuit can also handle exponentially
+many subcubes. We can arrange that the true sets on these subcubes have
+large covers individually and that each has an element belonging to no other
+true set when the free coordinates are identified.
+
+\begin{theorem}[Agreement on a family of matchings]\label{thm:perms}
+For all sufficiently large $m$ there is a family $\Sigma$ of
+$2^{\Theta(N)}$ coordinate restrictions of $1-f_m$ with the same
+$d=\Theta(N)$ free positions. Write $Y_\sigma\subseteq\{0,1\}^d$ for the
+restricted true sets. They are linear subspaces, and for a common set $M$
+of marked positions,
+\[
+ \min_{\sigma\in\Sigma} R_M(Y_\sigma)=2^{\Theta(N)}.
+\]
+The matrix $J$ with entries $J_{\sigma,u}=\id_{Y_\sigma}(u)$ contains an
+identity submatrix of order $|\Sigma|$. A single polynomial-size CNF on
+the $N$ description bits agrees with $1-f_m$ on the union of the subcubes.
+\end{theorem}
+\begin{proof}
+Take $D=128$, let $k$ be the largest power of two with $10Dk\le m$, and
+use \eqref{eq:codeparams} and the same encoding $E$ throughout. Index
+each part of the graph by $[k]$. Fix the first $D-1$ matchings to give an
+edge between any two opposite sets of size at least $k/8$. The argument of
+Section~\ref{subsec:code} still applies, since $4^k(7/8)^{127k/8}<1$.
+In the last matching join left vertex $i$ to right vertex $\sigma(i)$
+for a permutation $\sigma$ of $[k]$.
+
+In Lemma~\ref{lem:identifier} order the selectors by color and left endpoint.
+Fix this order, the names of the variables, the tables and the padding.
+Only the name of the right trigger in the implication
+$s_{D,i}\Rightarrow t_{\sigma(i)}$ varies with the permutation, where
+$t_j$ denotes the trigger of right vertex $j$. The repeated antecedent
+is fixed. Thus each permutation specifies a restriction on the same
+$d=2kH$ free bits, and we identify each such restriction with its permutation.
+
+Each $Y_\sigma$ is the image of the $ka$ independent edge bits under
+the linear encoding of Section~\ref{subsec:code}. Indeed, across the cut
+separating the two parts, the matrix on tuples of codewords is a permutation
+matrix of order $2^{ka}$, since either part determines every label. Mark
+the message bits as before. By Lemma~\ref{lem:word} each allowed rectangle
+covers at most a $2^{-kb/8}$ fraction of $Y_\sigma$. Hence
+$2^{kb/8}\le R_M(Y_\sigma)\le 2^{ka}$, and $kb=\Theta(N)$.
+
+Put $q=2^b$, which divides $k$. Partition $[k]$ into blocks of size $q$,
+and let $\Sigma$ consist of all permutations preserving each block. Within
+each block give the left vertices distinct $b$-bit labels for the last
+color. Give all other colors the zero label. For $\sigma\in\Sigma$ copy
+the last labels to the right according to $\sigma$ and encode all messages
+to obtain a tuple $u_\sigma$. At a right vertex the last label identifies
+its left neighbor within the block. Consequently
+\[
+ u_\sigma\in Y_\tau\quad\Longleftrightarrow\quad \sigma=\tau
+ \qquad(\sigma,\tau\in\Sigma).
+\]
+This gives the identity submatrix. Its order is $(q!)^{k/q}$, whose
+logarithm is $kb-O(k)$ by Stirling's formula.
+
+Finally, forbid each noncodeword at each vertex by a single clause and
+impose equality of corresponding label bits on the fixed matchings.
+Let $I_i$ be the identifier field for the right trigger in the last
+matching at $i$. For each $i,j$ and each bit position of the last label,
+write $x,y$ for the respective bits at left vertex $i$ and right vertex
+$j$. Include the clauses
+\[
+ (I_i\ne\operatorname{name}(t_j))\lor\neg x\lor y,\qquad
+ (I_i\ne\operatorname{name}(t_j))\lor x\lor\neg y .
+\]
+The inequality with a fixed name is a disjunction of $w$ literals.
+On the subcube for $\sigma$, these clauses enforce precisely the last
+matching, since $I_i$ names $t_{\sigma(i)}$. There are
+$O(k2^H+Dkb+k^2b)$ clauses of width $O(\log k)$. Their conjunction
+therefore has polynomial size and tests all the required edge conditions.
+\end{proof}
+
+The Boolean rank of $J$ is exactly $|\Sigma|$. A true rectangle contains
+at most one diagonal entry of the identity submatrix, and one rectangle
+per row suffices. Thus even this rank, which compares all the restrictions
+at once, can be exponential while a polynomial-size circuit reads the
+matching from the description and uses the same comparisons throughout.
+
 \subsection{A non-affine application}\label{subsec:vertex}
 The distinction between $\Gamma$ and $\Lambda$ already occurs for a
 monotone formula with two literals per clause. We use the vertex-cover
@@ -2983,7 +3205,7 @@ of total size $O(s+d+1)$ such that
 \[
  f(x)=\exists z\,\big(A(z)\land B(x,z)\big),
 \]
-with exactly one accepting $z$ for each true input. Give input variable a source signal and implement negation by a unary gate.
+with exactly one accepting $z$ for each true input. Give each input variable a source signal and implement negation by a unary gate.
 Give each input and output port of each operation a fresh bit, and add
 one port for the accepting output test. In $A$ check each gate truth table and the accepting port separately.
 These constant-size tests use disjoint bits. In $B$ require all ports of
@@ -3191,6 +3413,2615 @@ conditional size lower bound remains superpolynomial when $a=O(\log m)$.
 A small intersection at each gate separately gives no such bound on the
 union of the intersections.
 
+\section{Shared gates and spaces of functions}\label{sec:shared}
+
+The circuit in Theorem~\ref{thm:perms} uses the same comparison gates
+on exponentially many subcubes. A separate rectangle cover for each
+subcube loses this information. We now keep the values of a gate on all
+the inputs under consideration in a single vector. The first description
+of circuit size below uses covers. The second uses the dimension of a
+space of these vectors.
+
+Let $\CB(f)$ be the minimum number of internal gates in an acyclic circuit
+for $f$ over the full binary basis $\mathrm B_2$. We allow any truth table
+of two bits at a gate, including one that ignores an argument. Inputs
+and constants are free. Depth and the number of uses of a gate are
+unrestricted. The choice of circuit at each input length is independent
+of the other lengths.
+
+Write $V_n=\FF_2^{\{0,1\}^n}$ for the algebra of Boolean functions, with
+addition and multiplication evaluated pointwise. In this algebra
+$u+v=u\xor v$, $uv=u\land v$ and $u\lor v=u+v+uv$. In particular
+$u^2=u$. The multiplication here keeps the two input strings equal.
+This differs from the tensor product in Section~\ref{sec:algebra}, in
+which the two entries can be chosen independently. All the results
+in this section and Section~\ref{sec:hulls} hold without the arithmetic
+hypothesis of Section~\ref{sec:formal}.
+
+\subsection{Covering cuts in the space of functions}\label{subsec:rules}
+In Theorem~\ref{thm:mass} a rectangle covers a set of accepting inputs.
+To account for a gate that is used several times, we can instead ask which
+sets of available functions the gate enlarges. This gives an exact cover
+formula for circuit size. The corresponding fractional minimum has a
+linear upper bound for every function. For related limitations on fixed
+distributions in the methods of approximation and fusion, see
+\cite[Section~2.4]{Oliveira}.
+
+Put $I_n=\{0,1,x_1,\ldots,x_n\}\subseteq V_n$. A \emph{cut} in this
+subsection is a set $A\subseteq V_n$ containing $I_n$ and omitting $f$.
+A \emph{rule} $(u,v)\mapsto h$ consists of three functions in $V_n$
+such that $h$ is obtained by applying a binary Boolean operation
+pointwise to $u,v$. The rule crosses $A$ if $u,v\in A$ and $h\notin A$.
+
+\begin{proposition}[A cover by gate rules]\label{prop:gaterules}
+The minimum cardinality of a set of rules such that each cut between
+$I_n$ and $f$ is crossed by some rule in the set is $\CB(f)$.
+\end{proposition}
+\begin{proof}
+Take one rule for each gate in a circuit for $f$. For any cut $A$ the
+first gate in topological order with output outside $A$ has both inputs
+in $A$. Conversely, start with $I_n$ and adjoin the output of a selected
+rule whenever both its inputs are present and its output is absent.
+When this process stops, the resulting set contains $f$, since otherwise
+it would be a cut crossed by none of the selected rules. Recording the
+additions in order gives a circuit using each selected rule at most once.
+If $f\in I_n$, both minima are zero.
+\end{proof}
+
+Let $F(f)$ be the minimum total nonnegative weight on rules giving each
+cut crossing weight at least one. When $f\notin I_n$, the normalization
+of the dual packing in Theorem~\ref{thm:mass} gives
+\[
+ F(f)^{-1}=\min_\mu\max_R
+ \Pr_{A\sim\mu}\{R\text{ crosses }A\},
+\]
+where $\mu$ ranges over laws on cuts and $R$ over rules. Indeed, the
+dual packs weights on cuts subject to a bound of one on the weight
+crossed by each rule. Dividing a nonzero packing by its total mass gives a law,
+and dividing a law by its largest crossing probability gives a packing.
+
+\begin{theorem}[Fractional covers by gate rules]\label{thm:fracrules}
+For every Boolean function on $n$ bits, $F(f)\le 8n+1$. For the encoding
+of Section~\ref{sec:sat} and $m\ge2$,
+\[
+ N/2\le F(f_m)\le 8N+1.
+\]
+\end{theorem}
+\begin{proof}
+We construct a fractional cover by adding multiples of probability
+laws on rules. These laws are the same for every cut. Fix a cut $A$
+to compute its crossing weight. Regard functions of the first $j$ bits
+as elements of $V_n$ by ignoring the other coordinates. Let $\delta_j$
+be the probability that a uniform such function lies outside $A$.
+Both constants belong to $A$, so $\delta_0=0$.
+
+For $1\le j\le n$ choose independent uniform functions $a,b$ of the first
+$j-1$ bits. Put $c=x_jb$ and $q=a+c$, with operations in $\FF_2$.
+Consider the three random rules
+\[
+ (a,b)\mapsto a+b,\qquad (x_j,b)\mapsto c,\qquad (a,c)\mapsto q.
+\]
+Let $p_j$ be the probability that the first crosses $A$ and let $e_j$
+be the sum of the crossing probabilities of the last two.
+Write $d=\delta_{j-1}$. The sum $a+b$ is uniform, and conditional on
+any value of the sum, each summand is still uniform. Thus
+$p_j\ge d(1-2d)$ by the union bound. The two restrictions of $q$ at
+$x_j=0,1$ are $a,a+b$, which are independent and uniform. Hence $q$
+is uniform on the first $j$ bits. If $a,b\in A$ and $q\notin A$, at
+least one of the last two rules crosses $A$, since $x_j\in A$.
+Consequently $\delta_j\le2d+e_j$.
+
+Put $\phi(t)=\min\{t,1/2\}$. For $d\le1/2$ we obtain
+\[
+ \phi(\delta_j)-\phi(d)
+ \le \min\{d,1/2-d\}+e_j
+ \le 2p_j+e_j .
+\]
+Indeed, $2d(1-2d)$ is at least $d$ for $d\le1/4$ and at least
+$1/2-d$ for $1/4\le d\le1/2$. For $d>1/2$ the difference on the
+left is nonpositive.
+
+Give the three rule laws respective weights $4,2,2$ at each step.
+Summing over $j$ gives crossing weight at least $2\phi(\delta_n)$.
+Finally choose $u$ uniformly in $V_n$ and give weight one to the law
+of $(u,u+f)\mapsto f$. Both inputs are marginally uniform and $f\notin A$,
+so this rule crosses $A$ with probability at least
+$\max\{0,1-2\delta_n\}=1-2\phi(\delta_n)$. The total cost is $8n+1$.
+
+For the lower bound, every description bit of $f_m$ is essential.
+Write $X_0$ for the variable with identifier zero.
+In the clause containing the designated bit take three copies of $X_0$,
+and in a second clause take three copies of $\neg X_0$. Pad with
+tautologies. Flipping the designated sign or changing one identifier bit
+in that literal makes the formula satisfiable. For each $1\le i\le N$ let
+$A_i$ consist of the functions independent of $x_i$ together with $x_i$
+itself. These are cuts since $f_m$ depends on all $N$ bits.
+A rule crossing $A_i$ must have $x_i$ as one of its two inputs.
+Summing the $N$ covering inequalities therefore counts each rule's
+weight at most twice.
+\end{proof}
+
+\subsection{One computation on several restrictions}\label{subsec:generate}
+
+Let $\Omega$ be a nonempty subset of the $n$-cube. We may take $\Omega$
+to be the union of the subcubes on which a circuit is required to agree
+with a given predicate. For $f:\Omega\to\FF_2$ let $\CB^\Omega(f)$ be
+the least size of a single circuit agreeing with $f$ on $\Omega$, with
+no requirement outside $\Omega$. In $V_\Omega=\FF_2^\Omega$ put
+\[
+ L_\Omega=\Span\{1,x_1,\ldots,x_n\},\qquad
+ a_\Omega=\dim L_\Omega,\qquad
+ \sq{U}=\Span\{uv:u,v\in U\}\quad(U\le V_\Omega).
+\]
+Here the $x_i$ are restricted coordinate functions. We have
+$a_\Omega=1+\dim\aff(\Omega)$ over $\FF_2$, by taking the row rank of
+the matrix with rows $(1,x)$. In particular, a value fixed by the
+restriction costs no extra dimension. On the full cube we write $L_n$
+for $L_\Omega$ and omit the domain from costs.
+
+\begin{definition}[Generation in a subspace]\label{def:generation}
+Let $L_\Omega\subseteq W\le V_\Omega$. Define
+\begin{equation}\label{eq:growth}
+ U_0=L_\Omega,\qquad U_{i+1}=W\cap\sq{U_i},\qquad
+ U_\infty=\bigcup_{i\ge0}U_i .
+\end{equation}
+We say that $W$ generates $f$ if $f\in U_\infty$. Put
+\[
+ r_\Omega(f)=\min_{W\ \mathrm{generating}\ f}(\dim W-a_\Omega).
+\]
+\end{definition}
+
+The spaces increase, since they contain $1$. There are at most
+$\dim W-a_\Omega$ strict inclusions, and $U_\infty=W\cap\sq{U_\infty}$.
+Taking $W=V_\Omega$ generates all products of literals and hence all
+point indicators. The minimum therefore exists. In \eqref{eq:growth}
+we take the span of the products \emph{before} intersecting with $W$.
+Thus a sum of products may be available even if its individual terms
+lie outside $W$.
+
+Call an operation \emph{quadratic} if it appends one function given by a
+polynomial of degree at most two in the inputs and the previously appended
+functions, with coefficients in $\FF_2$. The cost is one per appended
+function, independently of the number of terms. A final linear combination
+of all available functions, including $1$, is free.
+
+\begin{theorem}[Dimension and unrestricted circuit size]\label{thm:gatespace}
+The minimum number of quadratic operations computing $f$ on $\Omega$ is
+$r_\Omega(f)$. For $r=r_\Omega(f)$ and $d=a_\Omega+r$,
+\begin{equation}\label{eq:gsandwich}
+ r\ \le\ \CB^\Omega(f)\ \le\
+ 2r\left(1+\binom d2\right)+d .
+\end{equation}
+Moreover,
+\begin{equation}\label{eq:extension}
+ r_\Omega(f)=\min\{r(g):g\in V_n,\ g|_\Omega=f\}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+For a sequence of $t$ quadratic operations take $W$ to be the span of
+$L_\Omega$ and their $t$ output vectors. Whenever the operands belong to
+$U_\infty$, the next vector belongs to $W\cap\sq{U_\infty}=U_\infty$.
+Induction gives $r_\Omega(f)\le t$. Every binary truth table has the form
+$c_0+c_1u+c_2v+c_3uv$, so this also proves the first inequality
+in \eqref{eq:gsandwich}.
+
+Conversely, choose a minimizing $W$. Start with a basis of $L_\Omega$
+consisting of $1$ and some of the $x_i$. Extend it through the spaces
+in \eqref{eq:growth}. Each new basis vector is a sum of products of
+basis vectors from the preceding space, by bilinearity. This takes
+one quadratic operation. The final span contains $f$ and there are at
+most $r$ new vectors. To simulate an operation by binary gates, use
+$u^2=u$ and $1u=u$. The constant and the products of two distinct basis
+vectors suffice, at most $1+\binom d2$ terms. Computing the products
+and taking their XOR costs at most twice this many gates. At most $d$
+gates suffice for the final sum. Each vector is computed once.
+
+A sequence for an extension restricts to a sequence on $\Omega$.
+Conversely, fix a polynomial for each operation of an optimal sequence
+on $\Omega$. Evaluating these same polynomials and the final sum on the
+whole cube produces an extension at the same cost. This proves
+\eqref{eq:extension}.
+\end{proof}
+
+For families of functions, polynomial boundedness of $r$ is equivalent
+to polynomial circuit size. The number of steps to reach $U_\infty$ for
+one $W$ gives no bound on the cost of searching over $W$.
+In particular, a large lower bound for the dimension of the space
+generated by one circuit need not hold for a different circuit computing
+the same function.
+
+\begin{corollary}[Affine substitutions]\label{cor:affinesub}
+Suppose $\Omega'$ is a nonempty subset of a Boolean cube and
+$\alpha:\Omega'\to\Omega$ is the restriction of an affine map over
+$\FF_2$. Then
+\[
+ r_{\Omega'}(f\circ\alpha)\le r_\Omega(f),\qquad
+ r_\Omega(1+f)=r_\Omega(f).
+\]
+\end{corollary}
+\begin{proof}
+Substitute the affine coordinates in a quadratic sequence. Each operation
+still has degree at most two in its available arguments. Adding one to
+the final linear combination gives either polarity from the other.
+\end{proof}
+
+In particular, identifying input bits can increase the exponent of a
+rectangle bound as in Section~\ref{subsec:semantic}, while it cannot
+increase $r$. For the union $\Omega$ in Theorem~\ref{thm:perms}, both
+$r_\Omega(f_m|_\Omega)$ and $\CB^\Omega(f_m|_\Omega)$ are polynomially
+bounded. Indeed, negate the single CNF there and replace its gates by
+binary trees. The extension in \eqref{eq:extension} has to agree on
+\emph{all} of $\Omega$. Minimizing separately on each member of a cover
+of $\Omega$ would allow incompatible intermediate values.
+
+\subsection{Parity checks for a prescribed space}\label{subsec:prescribed}
+A parity check on $V_\Omega$ is a linear functional
+$\lambda(h)=\sum_{x\in S}h(x)$ for some $S\subseteq\Omega$.
+It determines the bilinear form
+\[
+ B_\lambda(u,v)=\lambda(uv)=\sum_{x\in S}u(x)v(x).
+\]
+We first characterize failure of generation in one prescribed $W$.
+The checks may depend on $W$.
+
+\begin{theorem}[A certificate for failure of generation]\label{thm:spacecheck}
+Let $W$ contain $L_\Omega$ and $f$, and write $d=\dim W$. Then
+$f\notin U_\infty$ in \eqref{eq:growth} if and only if there is a
+family of parity checks $\lambda_1,\ldots,\lambda_t$ such that
+\begin{enumerate}
+\item all the checks vanish on $L_\Omega$, and some check takes value
+one on $f$,
+\item for $U=W\cap\bigcap_{j=1}^t\ker\lambda_j$, every $B_{\lambda_j}$
+vanishes on $U\times U$.
+\end{enumerate}
+When such a family exists, one can take $t\le d-a_\Omega$ and use a
+common set of at most $1+\binom d2$ inputs for all the checks.
+\end{theorem}
+\begin{proof}
+The first condition puts $L_\Omega$ in $U$ and excludes $f$. By the
+second, $W\cap\sq U\subseteq U$. Induction gives $U_i\subseteq U$
+for every $i$. Conversely, suppose $f\notin U_\infty$ and put
+$U=U_\infty$. Pull a basis of the dual of $W/U$ back to $W$. The
+resulting functionals have common kernel $U$ in $W$, and at least one
+detects $f$. Extend each to $W+\sq U$ by setting it equal to zero on
+$\sq U$. The extensions are well defined since $W\cap\sq U=U$.
+
+Now $W+\sq U\subseteq\sq W$ and $\dim\sq W\le1+\binom d2$, by the
+product count in Theorem~\ref{thm:gatespace}. Point evaluations span the
+dual of $\sq W$ since they separate its elements. Choose a basis of
+these evaluations, extend the functionals to $\sq W$ and express each
+in this basis. The corresponding sums of evaluations on $V_\Omega$
+are the desired checks. Their number is $d-\dim U\le d-a_\Omega$.
+\end{proof}
+
+On the common set of inputs let $M$ have as columns the values of a
+basis of $U$. For the incidence vector $a_j$ of the $j$th check the
+bilinear condition is
+\begin{equation}\label{eq:momenttest}
+ M^\top\diag(a_j)M=0\qquad\text{over }\FF_2 .
+\end{equation}
+The diagonal entries repeat the linear conditions, since $u^2=u$.
+The off-diagonal entries test products. The next example shows why the
+common kernel in the theorem matters.
+
+\begin{proposition}[The number of checks can be nearly the dimension]\label{prop:shift}
+Fix $j\ge2$. For all sufficiently large $m$ there is a coordinate
+restriction $f$ of $f_m$ on $n=\Theta(N)$ free bits with
+$\CB(f)=O(j)$ and a space $W\supseteq L_n+\Span\{f\}$ of dimension
+$d=\Theta(n^j)$ which fails to generate $f$. Every family in
+Theorem~\ref{thm:spacecheck} for this $W$ has at least $(1-o(1))d$ checks.
+\end{proposition}
+\begin{proof}
+Force $X_0$ false by a repeated negative literal in one clause. In a
+second, positive clause leave $j+1$ bits free in its first identifier
+and set all other identifier bits to zero. Pad with tautologies
+$(X_0\lor\neg X_0\lor X_u)$, with each $u$ free. We have $w\ge j+1$
+for large $m$. Write $z,x_1,\ldots,x_j$ for the complements of the
+first free bits and $x_{j+1},\ldots,x_{n-1}$ for the padding bits.
+These changes preserve $L_n$. The second clause is impossible exactly
+when the first name is zero. Thus
+\[
+ n=j+1+(m-2)w,\qquad f=1+zx_1\cdots x_j .
+\]
+
+Let $A$ be spanned by $z$ and the squarefree monomials of degree at most
+$j-1$ in $x_1,\ldots,x_{n-1}$. List the $t=\binom{n-1}j$ monomials of
+degree $j$ in these $x$ variables as $P_1,\ldots,P_t$, ending with
+$P_t=x_1\cdots x_j$. Put $P_{t+1}=P_{t+2}=0$ and
+\[
+ g_i=zP_i+P_{i+1}\quad(1\le i\le t),\qquad
+ g_{t+1}=0,\qquad W=A+\Span\{g_1,\ldots,g_t\}.
+\]
+All the $P_i$ lie in $\sq A$, whereas any monomial of $\sq A$
+involving $z$ has at most $j-1$ other variables. Comparing coefficients
+of the distinct $zP_i$ gives $d=\dim A+t$ and $W\cap\sq A=A$.
+The recursion generates $A$ by adjoining its monomials in increasing
+degree and stops there. In particular $f=1+g_t$ is excluded.
+
+For a certificate as in Theorem~\ref{thm:spacecheck}, the common kernel
+$U$ in $W$ contains $A$ and satisfies $W\cap\sq U=U$. Since
+\[
+ (1+z)g_i=P_{i+1}+g_{i+1}+P_{i+2},
+\]
+membership of $\sum_i c_i g_i$ in $U$ implies membership of
+$\sum_i c_i g_{i+1}$ in $U$. Indeed the product with $1+z$ belongs to
+$\sq U$, the extra terms belong to $\sq A$ and the shifted sum belongs
+to $W$. If $A\subsetneq U$, an element
+of $U\setminus A$ would give a nonzero such sum after subtracting its
+$A$ component. Shifting until its first nonzero term reaches $g_t$
+would put $g_t$ and hence $f$ in $U$. Thus $U=A$. Its codimension in
+$W$ forces at least $t$ checks. Taking the coefficients of $zP_i$
+in the multilinear representative gives exactly $t$ checks, and
+$\dim A=O(n^{j-1})$.
+\end{proof}
+
+\section{Affine hulls of quadratic evaluations}\label{sec:hulls}
+In Theorem~\ref{thm:spacecheck} a proposed space can include functions
+that are never generated. We can avoid these functions by fixing the
+operations preceding the last one. One parity check then suffices for
+each proposed sequence. The corresponding geometric question concerns
+the affine hulls of two sets of symmetric tensors.
+
+\subsection{The last operation}\label{subsec:last}
+Fix $s\ge1$ and a sequence of $s-1$ quadratic operations on $\Omega$,
+with successive outputs $g_1,\ldots,g_{s-1}$. We allow padding by zeros.
+For $x\in\Omega$ form the column and the symmetric matrix
+\begin{equation}\label{eq:liftvector}
+ v(x)=(1,x_1,\ldots,x_n,g_1(x),\ldots,g_{s-1}(x))^\top,\qquad
+ T_v(x)=v(x)v(x)^\top .
+\end{equation}
+For $b=0,1$ put
+\[
+ H_b(v,f)=\aff_{\FF_2}\{T_v(x):x\in\Omega,\ f(x)=b\},
+\]
+where the affine hull of the empty set is empty. We take the hulls in
+the vector space of symmetric matrices over $\FF_2$. A point of either
+hull is a sum of an odd number of its generating matrices.
+
+\begin{theorem}[Affine intersection]\label{thm:affinehulls}
+For $f:\Omega\to\FF_2$ and $s\ge1$ the following conditions are equivalent.
+\begin{enumerate}
+\item $r_\Omega(f)>s$.
+\item For every sequence in \eqref{eq:liftvector},
+$H_0(v,f)\cap H_1(v,f)\ne\varnothing$.
+\item For every such sequence there is a set $S\subseteq\Omega$ with
+$|S|\le 2+\binom{a_\Omega+s-1}{2}$ such that
+\begin{equation}\label{eq:oddtest}
+ \sum_{x\in S}T_v(x)=0,\qquad
+ \sum_{x\in S}f(x)=1\qquad\text{over }\FF_2 .
+\end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Let $A$ be the span of the coordinate functions of $v$. Its dimension is
+at most $a_\Omega+s-1$. The entries of $T_v$ span $\sq A$. A final
+quadratic operation can compute exactly the elements of this space.
+Indeed any linear output following that operation can be incorporated
+in it by substitution. Conversely, if $r_\Omega(f)\le s$, take the
+sequence of Theorem~\ref{thm:gatespace}, padding with zeros if necessary.
+Thus the first condition says that for every choice of the preceding
+operations, $f\notin\sq A$.
+
+Fix one such choice. If $f\notin\sq A$, there is a linear functional on
+$\sq A+\Span\{f\}$ vanishing on $\sq A$ and taking value one on $f$.
+Express it in a basis of point evaluations as in
+Theorem~\ref{thm:spacecheck}. The dimension bound
+$2+\binom{a_\Omega+s-1}{2}$ gives the claimed support size. Conversely,
+\eqref{eq:oddtest} excludes $f$ from $\sq A$ by linearity.
+
+The constant entry in $T_v$ forces $|S|$ even. The two classes of
+$S$ according to the value of $f$ therefore have odd cardinalities
+and equal matrix sums. This gives a point of intersection.
+Conversely, express a point of intersection as one odd sum from each
+class. The union of the two sets gives \eqref{eq:oddtest}. The preceding
+dimension argument reduces its size if necessary.
+\end{proof}
+
+For a fixed sequence the check can also be found by interpolation.
+Choose $R\subseteq\Omega$ so that the $T_v(x)$ for $x\in R$ form a basis
+of the span of all the matrices. For each $y\in\Omega\setminus R$ write
+\[
+ T_v(y)=\sum_{x\in R_y}T_v(x),\qquad R_y\subseteq R .
+\]
+The constant entry forces $|R_y|$ odd. If $f(y)\ne\sum_{x\in R_y}f(x)$,
+then $\{y\}\cup R_y$ gives the desired check. If no disagreement occurs,
+the linear map specified by $T_v(x)\mapsto f(x)$ on this basis is
+correct everywhere. Extending it to the full matrix space gives a
+linear combination of entries, hence a final quadratic operation.
+The procedure can require examining the entire input domain.
+
+\begin{example}[A product of three bits]\label{ex:threebits}
+Let $f=x_1x_2x_3$. For $s=1$, summing over the whole cube annihilates
+every entry of $T_v$. Each is a monomial involving at most two bits,
+so its weight is even. Only $111$ contributes to the sum of $f$.
+Equivalently $T_v(111)$ is the sum of the other seven matrices. For
+$s=2$ choose $g_1=x_1x_2$. One entry of $T_v$ is now $g_1x_3=f$, so
+the two hulls are disjoint for this choice (Figure~\ref{fig:threebits}).
+Thus $r(f)=2$. On the separate subcubes $x_3=0$ and $x_3=1$ the costs
+are zero and one. The check for the joint problem uses both subcubes.
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.78cm,y=.78cm,font=\small]
+\foreach \shift/\case/\formula/\weight in {0/1/{x_1}/4,6/2/{x_1x_2}/2,12/3/{g_1x_3}/1}{
+ \begin{scope}[xshift=\shift cm]
+ \coordinate (a) at (0,0);
+ \coordinate (b) at (1.95,0);
+ \coordinate (c) at (2.85,.86);
+ \coordinate (d) at (.90,.86);
+ \coordinate (e) at (0,1.95);
+ \coordinate (f) at (1.95,1.95);
+ \coordinate (g) at (2.85,2.81);
+ \coordinate (h) at (.90,2.81);
+ \ifnum\case=1\fill[tint] (b)--(c)--(g)--(f)--cycle;\fi
+ \draw[line,dashed] (a)--(d)--(c) (d)--(h);
+ \draw[mid] (a)--(b)--(c)--(g)--(h)--(e)--cycle
+ (b)--(f)--(g) (e)--(f);
+ \ifnum\case=1\draw[ink,thick] (b)--(c)--(g)--(f)--cycle;\fi
+ \ifnum\case=2\draw[ink,very thick] (c)--(g);\fi
+ \foreach \i in {a,b,c,d,e,f,g,h}{\filldraw[draw=mid,fill=white] (\i) circle (1.8pt);}
+ \ifnum\case=1\foreach \i in {b,c,f,g}{\fill[ink] (\i) circle (2.6pt);}\fi
+ \ifnum\case=2\foreach \i in {c,g}{\fill[ink] (\i) circle (2.6pt);}\fi
+ \fill[ink] (g) circle (2.6pt);
+ \node[above right,inner sep=2pt,font=\scriptsize] at (g) {$111$};
+ \node[below left,inner sep=2pt,font=\scriptsize] at (a) {$000$};
+ \node at (1.42,-.78) {$\formula\qquad(\weight)$};
+ \end{scope}
+}
+\end{tikzpicture}
+\caption{\label{fig:threebits}Supports of three entries of the evaluation
+matrix, with their sizes in parentheses. The first two inputs run to
+the right and towards the back, and the third runs upwards. Appending
+$g_1=x_1x_2$ makes the last entry available. Its odd weight breaks the
+parity relation on the eight vertices.}
+\end{figure}
+
+\subsection{How many checks must a fixed list contain?}\label{subsec:checklist}
+Theorem~\ref{thm:affinehulls} allows the set $S$ to depend on the
+sequence. Suppose we prepare a list of nonempty sets in advance and
+may choose any member of the list after seeing the sequence.
+We ask only for the first equality of \eqref{eq:oddtest}. Even this
+requirement can force a large list.
+
+\begin{proposition}[A finite bound for fixed lists]\label{prop:fixedlist}
+On the full $n$-cube let $\ell\ge2$ be an integer with
+$b=\lfloor\log\ell\rfloor\le n$, and put $p=\lceil n/b\rceil$.
+Suppose $2p\ell\le s$. Let $\mathcal D$ be a family of nonempty
+subsets of the cube such that for every sequence in \eqref{eq:liftvector}
+there is an $S\in\mathcal D$ with $\sum_{x\in S}T_v(x)=0$. Then
+\[
+ |\mathcal D|\ge 2^\ell/p .
+\]
+In particular, for $s=\lfloor n\log n\rfloor$, any such list contains
+$n^{\Omega(\log\log n)}$ sets.
+\end{proposition}
+\begin{proof}
+Fix a basis of $K=\FF_{2^\ell}$ over $\FF_2$. Partition the $n$ bits
+into $p$ nonempty blocks $B_j$ of at most $b$ bits. Independently for
+each $j$ and each word $u$ on $B_j$, choose $z_{j,u}$ uniformly in $K$.
+Consider the function
+\[
+ P_z(x)=\prod_{j=1}^p z_{j,x|_{B_j}} .
+\]
+We first construct a sequence for which the span $A$ of the coordinates
+of $v$ contains every binary coordinate of $P_z$.
+
+Within each block, the indicators of the two values of the first bit
+are affine. If an indicator $h$ of a prefix is in the current span,
+one operation appends $hx_i$ for the next bit $x_i$. The other extension
+$h+hx_i$ then belongs to the span as well. Thus all word indicators
+in a block lie in the span after at most $\sum_{i=2}^b2^{i-1}=2^b-2$
+operations. They span the binary coordinates of the lookup
+$x\mapsto z_{j,x|_{B_j}}$. Field multiplication is bilinear over
+$\FF_2$. Combining two partial products costs at most $\ell$ operations,
+one per coordinate, even when the operands are linear combinations of
+available signals. The total cost is at most
+\[
+ p(2^b-2)+(p-1)\ell<2p\ell\le s .
+\]
+Pad the sequence to $s-1$ operations.
+
+The first row of $T_v$ contains all coordinates of $v$. Thus if the matrices
+sum to zero on $S$, then $\sum_{x\in S}P_z(x)=0$ in
+$K$. For fixed nonempty $S$ this sum is a nonzero formal multilinear
+polynomial of degree $p$ in the $z_{j,u}$, since distinct inputs give
+distinct monomials. Its probability of vanishing is at most $p/|K|$.
+Indeed, for degree $d>0$ write the polynomial as $zQ+R$ in one variable
+on which it depends. By induction $Q$ vanishes with probability at most
+$(d-1)/|K|$. Otherwise only one value of $z$ gives zero. A nonzero
+constant never vanishes.
+
+The assumed covering property and a union bound give
+$1\le|\mathcal D|p/2^\ell$. For the last assertion take
+$\ell=\lfloor(\log n)(\log\log n)/4\rfloor$. Then
+$2p\ell\sim n\log n/2$, which gives the stated order.
+\end{proof}
+
+The same bound holds on a nonempty domain $\Omega$. Every sequence on
+the full cube restricts to one on $\Omega$, and a check supported in
+$\Omega$ gives identical sums before and after restriction.
+
+The bound counts individual checks. A small generating set for a linear space
+of checks can specify a much larger list. Moreover, the proposition
+does not limit how one might construct a check from a given sequence.
+It is a bound on this particular way of certifying lower bounds and
+does not give a circuit lower bound for any specified function.
+Theorem~\ref{thm:longlist} gives a stronger asymptotic bound by
+following the effect of successive operations on a space of checks.
+
+\subsection{Degree and the description bits of 3-SAT}\label{subsec:gsdegree}
+Write $\deg_{\FF_2} f$ for the degree of the multilinear representative
+on the full cube, with degree zero for the zero function.
+
+\begin{proposition}[Exact degree of encoded 3-SAT]\label{prop:gsdegree}
+For every Boolean function $f$ we have $r(f)\ge\deg_{\FF_2}f-1$.
+For the encoding of Section~\ref{sec:sat} and $m\ge2$,
+\begin{equation}\label{eq:satexactdegree}
+ \deg_{\FF_2}f_m=\deg_{\FF_2}(1-f_m)=N-w-1,\qquad
+ r(f_m)=r(1-f_m)\ge N-w-2.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Take an optimal sequence with a final linear output and substitute
+the operations in reverse order. Reduce squares after each substitution.
+Each monomial contains the signal being replaced at most once, so
+each step raises the degree by at most one.
+
+Regard the $3m$ literal words as $z_i\in\FF_2^{w+1}$. Adding a common
+word to them permutes the variable names and possibly reverses every
+sign. Both transformations preserve satisfiability. Thus $f_m$ is a
+function of the $D=(3m-1)(w+1)=N-w-1$ bits in
+$z_2+z_1,\ldots,z_{3m}+z_1$. Linear substitution followed by reduction
+of squares cannot increase the degree, so $\deg_{\FF_2} f_m\le D$.
+
+Fix $z_1=0$, the literal $\neg X_0$. Whenever a nonzero name occurs,
+flip the signs of all occurrences of the least such name. This involution
+has no fixed point on these descriptions. Complementing the value
+assigned to the chosen variable preserves satisfiability under the
+flip. Paired descriptions therefore cancel in the parity sum.
+
+Among descriptions using only $X_0$, setting it false permits four
+choices of the remaining two signs of the first clause and seven patterns
+in each later clause. Setting it true gives three choices and seven
+patterns, respectively. Both settings work for three choices and six
+patterns. The number of satisfiable descriptions left after pairing is
+\[
+ 4\cdot 7^{m-1}+3\cdot 7^{m-1}-3\cdot 6^{m-1}
+       =7^m-3\cdot 6^{m-1},
+\]
+which is odd for $m\ge2$. On the subcube every monomial missing a
+free bit has even weight. Thus the coefficient of the product of all
+$D$ free bits is one. Complementing the output changes only the constant
+coefficient. Apply Corollary~\ref{cor:affinesub} for the cost identity.
+\end{proof}
+
+For $m=1$ every description is satisfiable. For $m\ge2$ the subcube
+$z_1=0$ gives a common check in \eqref{eq:oddtest} for all sequences
+with $s\le N-w-3$. Indeed, each entry of $T_v$ has degree at most
+$s+1$, by starting the same substitutions with a product of two signals.
+Interpolation as in Section~\ref{subsec:last} can shorten the check
+for a particular sequence.
+
+\subsection{Comparing cut entropy and dimension}\label{subsec:gatebridge}
+For an affine support the same system of equations controls the two
+costs, but enters them in different ways. Its projections determine the
+cost of a cover. Its codimension determines the number of quadratic
+operations exactly.
+
+\begin{corollary}[Affine supports and the two polarities]\label{cor:gatebridge}
+If $Y\subseteq\FF_2^n$ is a nonempty affine subspace of codimension $c$,
+then
+\begin{equation}\label{eq:affinecost}
+ \deg_{\FF_2}\id_Y=c,\qquad
+ r(\id_Y)=r(1-\id_Y)=\max\{0,c-1\}.
+\end{equation}
+For every Boolean function $f$ on the full cube,
+\begin{equation}\label{eq:twocosts}
+ \max\{\Gamma(f),\Gamma(1-f)\}\le \deg_{\FF_2} f\le r(f)+1 .
+\end{equation}
+\end{corollary}
+\begin{proof}
+Write $Y=\{x:Bx=b\}$, with $B$ of row rank $c$. The indicator
+is the product of the $c$ affine functions $1+(Bx)_i+b_i$.
+For $c>0$ this gives a sequence of $c-1$ quadratic operations.
+Conversely, choose $x_0\in Y$ and a right inverse $J$ of $B$.
+Substitution of $x=x_0+Jy$ gives the product
+$\prod_{i=1}^c(1+y_i)$, of degree $c$. Affine substitution followed
+by reduction of squares cannot raise degree. This proves the degree
+formula, and Proposition~\ref{prop:gsdegree} and
+Corollary~\ref{cor:affinesub} give the cost. For $c=0$ the indicator
+is the constant one.
+
+For every cut, the dimensions of the two projections in
+\eqref{eq:connectivity} sum to at most $n$. Thus $\rho_\pi(Y)\le c$
+for each such cut. Apply this to every nonempty affine support on the
+free bits in \eqref{eq:gamma}. Its codimension is the degree of the
+restricted predicate, hence at most $\deg_{\FF_2}f$, in either polarity.
+This proves the first inequality in \eqref{eq:twocosts}. The second is
+Proposition~\ref{prop:gsdegree}.
+\end{proof}
+
+For $Y_G$ in \eqref{eq:parity} each edge contributes one independent
+equation, so $r(\id_{Y_G})=|E(G)|-1$ for the graphs there with $t\ge2$.
+For every $Y_\sigma$ in Theorem~\ref{thm:perms} the ambient dimension
+is $2kH$ and the dimension of the support is $ka$. Thus
+$r(\id_{Y_\sigma})=2kH-ka-1=15ka-1$. In this example a linear cut
+entropy requires exponentially many rectangles. The same entropy
+gives only a linear lower bound on the number of quadratic operations,
+and \eqref{eq:affinecost} shows that linear order is attained.
+
+\subsection{A linear bound for unrestricted circuits}\label{subsec:robust}
+For the number of binary gates one can improve the leading constant by
+controlling the functions that remain after fixing pairs of input bits.
+Yianni and Allahyar~\cite[Theorem~8.2]{Yianni} do this for an encoding with
+$m=2^w-1$ clauses, an invalid all-zero identifier and the opposite convention
+for signs. We apply their composition theorem to a restriction of $f_m$.
+This gives the same leading constant for every sufficiently large $m$ in
+the encoding of Section~\ref{sec:sat}.
+
+Call a Boolean function on $r$ bits \emph{$h$-robust}, for $3\le h\le r$,
+if after every restriction leaving at least $h$ bits free, the four settings
+of any two of the free bits give four distinct functions of the remaining
+bits. We use the following consequence of \cite[Theorem~8.1]{Yianni}.
+Let $G$ be given by a binary AND/OR tree whose $B$ leaves are functions
+on disjoint blocks of bits. Each leaf is a restriction of an $h$-robust
+function, retains at least $h+2$ free bits and has degree over $\FF_2$
+equal to the number of these bits. If the blocks together contain $L$ free
+bits and these are the only inputs, then
+\begin{equation}\label{eq:robustcomposition}
+ \CB(G)\ge
+ \left\lceil\frac{17L-14(h+1)B-3}{7}\right\rceil .
+\end{equation}
+The tree describes $G$. The circuits counted in~\eqref{eq:robustcomposition}
+may share gates arbitrarily. Although \cite[Definition~2.2]{Yianni} charges
+for constant gates, every occurrence of a free constant at a gate can be
+absorbed into its truth table. An unused argument can then be supplied by
+any free input. This removes free constants without increasing the size,
+since the output is nonconstant.
+
+\begin{proposition}[Binary circuits for encoded 3-SAT]\label{thm:robustsat}
+For the encoding of Section~\ref{sec:sat},
+\[
+ \CB(f_m)\ge \frac{17}{7}N-
+ O\left(\frac{N\log\log N}{\log N}\right)
+ \qquad (m\to\infty).
+\]
+\end{proposition}
+\begin{proof}
+Put $r=\lfloor\log m-\log\log m\rfloor$ and $h=\lceil\log r\rceil+5$.
+For sufficiently large $m$ we have $h+2\le r\le w$. We recall the counting
+argument of \cite[Proposition~5.9]{Yianni} to obtain an $h$-robust function
+$g$ on $r$ bits of degree $r$. Choose the entries of its truth table
+independently and uniformly. For a fixed restriction leaving $j\ge h$ bits
+free and a fixed pair of those bits, the four cofactors have independent
+uniform truth tables of length $2^{j-2}$. Two specified tables agree with
+probability $2^{-2^{j-2}}$. The probability of any failure of robustness
+is at most
+\[
+ 3^r\binom r2\,6\cdot 2^{-2^{h-2}}<\tfrac12,
+\]
+since $2^{h-2}\ge 8r$. The coefficient of the product of all $r$ variables
+in the multilinear representative over $\FF_2$ is the parity of the table.
+Exactly half the tables have odd parity, so a suitable $g$ exists.
+
+Identify an $r$-bit word $u$ with the identifier obtained by adjoining
+$w-r$ leading zeros. For every $u$ with $g(u)=0$ fix one clause to be
+$(\neg X_u\lor\neg X_u\lor\neg X_u)$. This leaves
+$M=m-|g^{-1}(0)|$ clauses. In each of these clauses fix all three signs
+positive and all high identifier bits zero. Leave the low $r$ bits
+$x_{ij}$ free in position $j$ of clause $i$. The fixed clauses force
+exactly the indicated variables to be false. Setting all other variables
+true satisfies every remaining clause that can possibly be satisfied.
+Consequently the restricted predicate is
+\[
+ G=\bigwedge_{i=1}^M
+ \bigl(g(x_{i1})\lor g(x_{i2})\lor g(x_{i3})\bigr).
+\]
+Repeated identifiers cause no difficulty. The $B=3M$ blocks of description
+bits are disjoint even when the variables they name coincide.
+
+Parenthesizing the conjunction and disjunctions gives the required tree
+with $L=3Mr$ inputs. Each block uses $g$ without further restriction.
+Since $m-M\le 2^r\le m/\log m$,
+\[
+ N-L=3m(w+1-r)+3(m-M)r=O(m\log\log m).
+\]
+Also $(h+1)B=O(m\log\log m)$. The result follows from
+\eqref{eq:robustcomposition}, since $\CB(f_m)\ge\CB(G)$ and
+$N=\Theta(m\log m)$.
+\end{proof}
+
+Listing the accepting words of $g$ gives a circuit for $G$ of size
+$O(Mr2^r)=O(m^2)$. Thus the restriction giving the linear lower bound
+itself admits polynomial-size circuits.
+
+\subsection{Parity over completions of a formula}\label{subsec:completion}
+Proposition~\ref{prop:gsdegree} fixes one literal and sums over all
+remaining bits. To study other coefficients we will also need the
+parity after fixing several whole clauses. This parity has a direct
+interpretation in terms of the satisfying assignments of the fixed part.
+
+\begin{lemma}[Completion parity]\label{lem:completion}
+Let $F$ be a formula on a finite nonempty set of names $B$.
+Append $t\ge1$ clauses. In each new clause allow all ordered triples of
+names in $B$, repetitions included, with all signs. The parity of satisfiable
+completions is the parity of the number of variables forced by $F$. A
+variable is forced when exactly one of its values occurs among satisfying
+assignments. An unsatisfiable formula has zero forced variables by this rule.
+\end{lemma}
+\begin{proof}
+Let $Y=\operatorname{Sat}(F)$ be the set of satisfying assignments on $B$. For a nonempty
+$T\subseteq Y$, write $c(T)$ for the number of single clauses satisfied by every
+assignment in $T$. For any completed formula with $a$ satisfying assignments,
+the number of nonempty subsets of its satisfying assignments is $2^a-1$.
+It is odd exactly when the formula is satisfiable. Interchanging the sums,
+the desired parity is
+\begin{equation}\label{eq:completionparity}
+ \sum_{\varnothing\ne T\subseteq Y} c(T)^t
+   =\sum_{\varnothing\ne T\subseteq Y}c(T)\quad\text{in }\FF_2 .
+\end{equation}
+For an ordered triple $(i,j,\ell)$, the number of sign patterns excluded by
+some assignment in $T$ is precisely the number of distinct projections
+$(a_i,a_j,a_\ell)$ for $a\in T$. Each projected triple falsifies exactly one
+sign pattern. Since eight is even, the allowed patterns have the same parity.
+
+Triples using three distinct names cancel in groups of six. For each
+unordered pair of names, the six triples using both and no others have
+equal projection cardinality, so these also cancel. Only $(i,i,i)$ remains
+for each $i$. Its projection has odd size exactly when $i$ is constant on $T$.
+Thus $c(T)$ has the parity of the number of constant coordinates of $T$.
+
+For a fixed $i$ put $Y_{i,b}=\{a\in Y:a_i=b\}$. The number of nonempty sets
+$T$ on which $i$ is constant equals
+\[
+               (2^{|Y_{i,0}|}-1)+(2^{|Y_{i,1}|}-1).
+\]
+It is odd precisely when exactly one fiber is nonempty. Substitution
+in \eqref{eq:completionparity} proves the lemma, including $Y=\varnothing$.
+\end{proof}
+
+For example, add one fresh variable $z$. Compare completion parities
+starting from $F\land(z)$ and $F$ on the enlarged name set. The only
+possible change in the forced variables is the addition of $z$ when
+$F$ is satisfiable. Thus the sum of the two parities is the
+satisfiability indicator of $F$. A repeated literal encodes the unit
+clause and a tautology can balance the two lengths. This identity
+sums over all completions. Section~\ref{sec:guard} instead gives a
+recovery with a controlled number of evaluations.
+
+\subsection{The first coefficient lost by limiting the number of names}
+\label{subsec:omitted}
+Write $\nu(x)$ for the number of distinct names in a description $x$.
+For an integer $k\ge0$ define
+\begin{equation}\label{eq:cutoff}
+ g_{m,k}(x)=f_m(x)\id[\nu(x)\le k],\qquad
+ e_{m,k}(x)=f_m(x)+g_{m,k}(x).
+\end{equation}
+The error $e_{m,k}$ is one exactly on satisfiable descriptions using
+more than $k$ names. We first bound its degree, then show that for
+a suitable $k$ the function $g_{m,k}$ has a small circuit.
+
+\begin{theorem}[Omitted bits and sharpness]\label{thm:omitted}
+Let $p=k+1\le\min(3m,2^w)$, where $m\ge2$.
+Every monomial with nonzero coefficient in $e_{m,k}$ omits at least
+$p$ signs and at least $\lceil p/2\rceil w$ identifier bits. In particular
+\begin{equation}\label{eq:omitted}
+ \deg_{\FF_2}e_{m,k}\le N-p-\lceil p/2\rceil w .
+\end{equation}
+Equality holds if $3\mid k$, $m\ge k/3+2$ and $[w]$ admits at least
+$\lfloor p/2\rfloor$ distinct unordered pairs of complementary subsets
+of sizes $\lfloor w/2\rfloor$ and $\lceil w/2\rceil$.
+\end{theorem}
+\begin{proof}
+The coefficient of the monomial on a set $J$ of bits is the parity over
+the subcube with all bits outside $J$ fixed to zero. Group descriptions
+by the partition of their literal positions into equal names. For a given
+partition with $a\ge p$ classes, a nonzero contribution requires at least one
+fixed sign in each class. Otherwise flipping all signs of that class pairs equal truth values.
+So there are at least $a$ fixed signs.
+
+For class $i$ let $M_i\subseteq[w]$ be the positions in its identifier fixed
+to zero in at least one occurrence. A name $u$ is allowed if $u$ vanishes
+on $M_i$. With partition and signs fixed, satisfiability is the same for
+every injective assignment of allowed names to classes. It suffices to
+count these injections modulo two.
+
+Index the rows of $E$ by classes and its columns by names. Set
+$E_{iu}=1$ if $u$ vanishes on $M_i$, and zero otherwise. Over $\FF_2$,
+determinants equal permanents and every scalar is its square.
+Cauchy--Binet therefore gives
+\[
+ \#\{\text{allowed injections}\}\bmod 2
+   =\sum_{|L|=a}\det(E_{*,L})^2=\det(EE^\top).
+\]
+Entry $(i,j)$ of $EE^\top$ equals $2^{w-|M_i\cup M_j|}$ modulo two. It is one
+exactly when $M_i\cup M_j=[w]$. In the determinant expansion, each
+permutation that is different from its inverse cancels with its inverse.
+A nonzero determinant therefore requires a partition into singletons
+and pairs covering all $w$ positions within each part.
+
+Each part costs at least $w$ fixed identifier bits in its classes, and
+distinct parts use disjoint literal slots. There are at least $\lceil a/2\rceil$
+parts. A coefficient with odd sum has some contributing partition, which
+proves both omission bounds.
+
+For equality in \eqref{eq:omitted}, construct a subcube with an odd
+error sum. Use all slots of $k/3$ clauses and the first slot of one further clause
+as anchors. Pin the $p$ anchor signs to zero. Choose $\lfloor p/2\rfloor$
+different complementary pairs of masks of the prescribed sizes. If $p$ is odd,
+add one full mask $[w]$. Use one mask per anchor, pinning the indicated
+identifier bits to zero. All other bits are free. The number of fixed bits is
+exactly $p+\lceil p/2\rceil w$.
+
+If the anchors use fewer than $p$ distinct names, a description contributing
+to the error must contain a name absent from the anchors. Flipping the
+signs of the least such name cancels its contribution. If the anchors have
+distinct names, the error on the whole remaining fiber equals $f_m$.
+
+Apply the determinant calculation to the $p$ masks. The full mask, when
+present, is the sole possible singleton and must be one by parity.
+Consider the remaining masks. For even $w$ each mask can pair
+only with its complement. For odd $w$ two smaller masks cannot cover
+$[w]$. Since smaller and larger masks are equally numerous, each
+smaller mask must pair with a larger one. Only its complement works. Exactly one involution
+contributes, so the number of injective anchor tuples is odd.
+
+Fix an injective tuple. The $k/3$ fully anchored clauses are disjoint negative
+triples. Write the partially anchored clause as $(\neg X_a\lor L\lor L')$.
+For each choice of $L,L'$, apply Lemma~\ref{lem:completion} over the full name set to the
+remaining whole clauses. At least one such clause is available.
+
+Setting $X_a=0$ allows every other variable to take either value, by setting
+all remaining variables false. Thus only $X_a$ can be forced. If either
+$L$ or $L'$ differs from $\neg X_a$, set $X_a=1$ and satisfy that literal
+using at most one additional true variable. All disjoint negative triples
+still hold. Exactly the choice $L=L'=\neg X_a$ forces $X_a$.
+
+Each injective tuple contributes one modulo two. The constructed coefficient
+is therefore one.
+\end{proof}
+
+\paragraph{Four clauses.}\label{ex:deg38}
+For $m=4$ we have $w=3$, $N=48$ and $\deg_{\FF_2} f_4=44$. Set $k=3$,
+pin the first four signs to zero and use the following masks.
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Literal slot & 1 & 2 & 3 & 4\\
+\midrule
+Mask (1 means pinned) & \texttt{001} & \texttt{110} & \texttt{010} & \texttt{101}\\
+Number of allowed names & 4 & 2 & 4 & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+There are 17 injective tuples. Exactly ten of the 48 bits are fixed.
+The coefficient on the other 38 bits differs for $f_4$ and $g_{4,3}$,
+while every coefficient in degrees 39 through 44 agrees.
+
+\subsection{A small circuit matching the highest degrees}\label{subsec:topdegrees}
+For the remainder of this section take $k=3\lfloor w/3\rfloor$.
+The hypotheses for equality in Theorem~\ref{thm:omitted} hold for all
+large $m$. Indeed, the number of complementary pairs of the indicated
+sizes is at least $\tfrac12\binom{w}{\lfloor w/2\rfloor}\ge 2^{w-1}/(w+1)$.
+
+\begin{theorem}[Circuit for the restriction on names]\label{thm:namecircuit}
+For all sufficiently large $m$,
+\[
+ \CB(g_{m,k})=O(N(\log w)^2)=o(N\log N).
+\]
+\end{theorem}
+\begin{proof}
+A list of $L$ valid or empty records with $b$-bit keys can be reduced to
+the $t$ smallest distinct valid keys, in sorted order with empty slots as
+needed, using
+\[
+             O\big((L+t^2)(b+1)\log^2(2t)\big)
+\]
+gates for $t\ge2$. Split into blocks of $t^2$ records. Sort each, mark the
+first valid record of every run, and compact by a second sort. Keep at
+most $t$ records from each block. The $t$ smallest distinct keys survive,
+since a discarded key already has $t$ smaller ones in its block.
+
+Repeat until one block remains and process that block. For fixed wiring,
+a pass on $L'$ slots emits $t\lceil L'/t^2\rceil$ slots. For $L'>t^2$
+this is at most $L'/t+t$, giving geometric decrease for $t\ge3$.
+For $t=2$, use blocks of eight instead. Padding to powers of two costs a
+constant factor. A bitonic sorting network \cite{batcher} on $u$ slots uses
+$O(u\log^2 u)$ comparators, each costing $O(b+1)$ binary gates here.
+
+Apply this construction to the $3m$ identifiers with $t=k+1$. A valid
+last entry signals overflow, in which case the final answer is zero.
+Otherwise the sorted dictionary lists all names. To label the occurrences,
+sort blocks of $(k+1)^2$ original records together with a copy of the dictionary,
+putting the dictionary item first for each equal key. Scan forward,
+carrying the latest dictionary index. Empty records sort last. Reverse the comparator switches
+using their recorded swap bits to send the labels back to the original slots.
+The cost including this scan is $O(mw\log^2 w)$.
+
+The resulting clauses are $O(\log w)$-bit keys from a universe of
+$U=(2k)^3$ ordered signed triples. Reduce the clause list with cap $U$ and
+form all $U$ presence bits by comparisons. This costs
+$O((m+U^2)\log^3(2U))$, within the stated bound.
+
+Split the $k$ labels into four balanced groups. Assign each possible clause
+to a group it misses. For every group and every assignment outside it,
+compute whether all present clauses assigned to it hold. The total cost is
+$O(U2^{k-\lfloor k/4\rfloor})$. Each full assignment now takes three ANDs to
+combine its four answers. The final OR costs $O(2^k)$. Since $2^k\le2^w\le2m$,
+these costs fit the bound.
+\end{proof}
+
+Let $\mathcal P_j$ be the space of functions of degree at most $j$ on the
+description cube. Put
+\[
+ D=N-w-1,\quad H=k+\lfloor k/2\rfloor w,\quad d_*=D-H .
+\]
+\begin{corollary}[Agreement in the highest degrees]\label{cor:topagreement}
+For all sufficiently large $m$, there is a sequence of fewer than
+$\lfloor N\log N\rfloor-1$ quadratic operations whose available span
+$A$ satisfies
+\begin{equation}\label{eq:topagreement}
+ g_{m,k}\in\sq A,\qquad f_m\in\sq A+\mathcal P_{d_*},\qquad
+ \deg_{\FF_2}(f_m+g_{m,k})=d_*.
+\end{equation}
+Thus $g_{m,k}$ matches every coefficient of $f_m$ in the top
+$H=(1/2+o(1))(\log N)^2$ degree levels, from $d_*+1$ through $D$.
+\end{corollary}
+\begin{proof}
+Use the circuit of Theorem~\ref{thm:namecircuit} as a prefix.
+All its signals belong to $\sq A$ since $1\in A$.
+Theorem~\ref{thm:omitted} gives
+\[
+ D-\deg_{\FF_2}e_{m,k}=k+\big(\lceil(k+1)/2\rceil-1\big)w=H .
+\]
+Now $k=w+O(1)$ and $w/\log N\to1$. Padding with zeros permits any
+larger prefix budget.
+\end{proof}
+
+Even after inspecting this prefix, a check satisfying \eqref{eq:oddtest}
+cannot vanish on $\mathcal P_{d_*}$, since it must take value one on
+$e_{m,k}$. In particular no sum of parities over affine subspaces of
+dimension greater than $d_*$ can serve. On each such subspace every
+polynomial of degree at most $d_*$ has even weight by affine substitution.
+The same obstruction applies in any affine coordinates. This limits
+the tests one may use without giving an upper bound on $\CB(f_m)$.
+
+\paragraph{Satisfiability in the remaining degrees.}
+For $2\le q\le m-\lceil(k+1)/2\rceil$, the predicate $f_q$ is a
+coordinate restriction of $e_{m,k}$. Embed its $q$ clauses using
+leading zeros in each identifier. Fill the other clauses with
+tautologies $(X_i\lor\neg X_i\lor X_j)$ naming at least $k+1$ variables
+between them. They need not be disjoint from the variables of the
+smaller formula. Now $g_{m,k}$ is identically zero on this subcube.
+Consequently
+\begin{equation}\label{eq:residualcost}
+ r(f_q)\le r(e_{m,k})\le r(f_m)+O(N(\log w)^2).
+\end{equation}
+The lower inequality follows from Corollary~\ref{cor:affinesub} and
+the upper one from Theorem~\ref{thm:namecircuit} and a final linear sum.
+Taking $m=2q$ shows that the residual family and the original family
+have polynomially bounded cost simultaneously.
+
+\section{Ordered computation and mixed differences}\label{sec:ordered}
+
+A state records the functions already computed. A step can reuse any
+of those functions, and its cost depends on the operands chosen.
+Even for fixed initial and final states, different ways of computing
+the intermediate functions can have different costs. This distinction matters even for functions
+of degree two.
+
+\subsection{An exact cost for a sequence of signals}\label{subsec:priced}
+For a nonempty input domain $\Omega$ identify a function $u$ with $1+u$
+and denote the resulting class by $[u]$. A state $Z$ is a set of such
+classes, initially $[0],[x_1],\ldots,[x_n]$. Take any representative
+for each class. Use the following columns, with the indicated weights.
+\[
+\begin{array}{ccl}
+ \text{column}&\text{weight}&\text{choices}\\
+ \midrule
+ {[u]}&1&[u]\in Z\\
+ {[(u+a)(v+b)]}&2&[u],[v]\in Z,\quad a,b\in\FF_2 .
+\end{array}
+\]
+Changing representatives permutes the choices. A step selects a
+nonempty collection of columns of total weight $w$, forms their sum
+in $V_\Omega/\Span\{1\}$ and adjoins the result to $Z$ at cost $w-1$.
+Signals stay available. A redundant step can be omitted. A prefix $P$
+is a legal sequence of steps, including the empty sequence. Its cost
+$p(P)$ is the sum of its step costs. We write $Z_P$ for its final state.
+
+\begin{theorem}[Exact gate cost up to output polarity]\label{thm:exactpath}
+The minimum cost of a path reaching $[f]$ is
+\[
+ C^\pm_\Omega(f)=\min\{\CB^\Omega(f),\CB^\Omega(1+f)\}.
+\]
+For a function other than a constant or a signed input the minimum
+equals $\CB^\Omega(f)$. In every case the two costs differ by at most one.
+\end{theorem}
+\begin{proof}
+An affine binary gate is, up to a constant, zero, a projection or a sum
+of its two inputs. A nonaffine binary gate is $(u+a)(v+b)+c$, by expanding
+the unique multilinear polynomial and matching its three lower coefficients.
+Thus every gate costs at most one step of cost one, allowing omissions.
+
+Conversely, suppose a step selects $r$ singleton columns and $t$ products.
+Compute the products by $t$ binary gates, then combine the $r+t$ terms
+by $r+t-1$ XOR gates. This costs $r+2t-1$. An available wire may have
+either polarity, since flips can be absorbed into the truth table of each
+user. If the answer is not initially available up to polarity, choose
+its polarity in the last gate. Otherwise an extra inversion always
+suffices.
+\end{proof}
+
+This formula counts internal reuse. For example, let
+$f=(x_1+\cdots+x_a)(y_1+\cdots+y_b)$ on disjoint inputs, with $a,b\ge2$.
+The cheapest single step from the initial state costs $2ab-1$, since each mixed
+monomial needs a different product. Computing the two sums first and
+multiplying costs $a+b-1$. This is optimal, since a connected binary
+circuit depending on all $a+b$ inputs needs at least $a+b-1$ gates.
+Indeed, its output subgraph with $s$ gates has at most $2s$ edges
+and at least $s+a+b$ vertices. The dimension $r(f)$ is just one.
+
+The discrepancy can persist after optimizing the path. Among all
+$2^{\binom n2}$ homogeneous squarefree quadratics, a fraction tending to
+one requires $\Omega(n^2/\log n)$ gates. There are at most
+$(n+s+2)(16(n+s+2)^2)^s$ outputs of circuits with at most $s$ gates,
+by padding with unused gates and specifying the two sources and truth
+table of each gate. For $s=\lfloor n^2/(16\log n)\rfloor$ the logarithm
+of this count is at most $(1/4+o(1))n^2$. Yet each nonzero quadratic
+in this family has $r=1$.
+
+\subsection{Which terms do block differences forget?}\label{subsec:mixed}
+Work on the full cube. Partition the $n$ coordinates into nonempty
+blocks $\mathcal B$ and let $1\le k\le|\mathcal B|$. A $k$-dimensional
+block cube takes two distinct settings in each of $k$ distinct blocks
+and fixes all other blocks. Define
+\[
+ (D_{\mathcal B,k}h)(Q)=\sum_{x\in Q}h(x)\quad\text{in }\FF_2 .
+\]
+Write $D=D_{\mathcal B,k}$ when the partition and order are fixed.
+A block may contain many bits. Two chosen settings may differ in just
+one of them.
+
+\begin{lemma}[Kernel of the difference map]\label{lem:kernel}
+The kernel $\mathcal K_{\mathcal B,k}$ of $D$ is the span of all functions
+depending on fewer than $k$ blocks. Equivalently, every monomial in the
+multilinear representative of a member of the kernel meets fewer than
+$k$ blocks.
+\end{lemma}
+\begin{proof}
+A function missing a varying block cancels in pairs. For the converse
+use in each block the basis consisting of $1$ and the indicators of
+all nonzero settings. Expand in the product basis. Choose any $k$
+blocks and take differences from zero to prescribed nonzero settings,
+leaving the other blocks variable. This selects exactly the terms
+containing the prescribed indicators in those $k$ blocks. If all
+differences vanish, uniqueness of expansion on the remaining blocks
+kills every such coefficient. This proves the span assertion. Expanding
+each summand on its own bits gives the monomial description.
+\end{proof}
+
+Let $L_{\mathcal B}$ be the span of all one-block functions. In the
+quadratic model of Section~\ref{sec:shared}, starting from this larger
+space gives a cost $r_{\mathcal B}$ satisfying
+\begin{equation}\label{eq:blockstart}
+ r_{\mathcal B}(f)\le r(f)\le r_{\mathcal B}(f)
+      +\sum_{B\in\mathcal B}(2^{|B|}-1-|B|).
+\end{equation}
+Generate each nonlinear monomial within a block once, multiplying a
+shorter monomial by one bit. For blocks of length
+$\lfloor\log\log n\rfloor$ with a possible shorter last block, the
+overhead is $O(n\log n/\log\log n)$.
+
+For $k=3$ we have $\ker D=\sq{L_{\mathcal B}}$. Given a prefix
+$g_1,\ldots,g_t$ of quadratic operations starting from $L_{\mathcal B}$,
+put $A=L_{\mathcal B}+\Span\{g_i\}$ and $e_{B,a}=[x_B=a]$, using
+brackets here for the indicator. By expanding $\sq A$ we obtain
+\begin{equation}\label{eq:densecube}
+ f\in\sq A\quad\Longleftrightarrow\quad
+ Df\in\Span\{D(g_i e_{B,a}),D(g_i g_j):i,j,B,a\}.
+\end{equation}
+The first family is present whenever $t>0$. The second permits $i=j$.
+For the empty prefix the right side means $Df=0$.
+
+A single cube need not suffice. Order the blocks
+and index their bits by $1,\ldots,b$, padding shorter blocks with zeros.
+Append the $b^2$ functions
+\[
+ g_{pq}=\sum_{B<C}x_{B,p}x_{C,q}\quad(1\le p,q\le b).
+\]
+For a cube varying $B<C<E$, choose changed bits $p,q$ in the first
+two blocks and one of the selected settings $a$ in the last. The cube
+sum of $g_{pq}e_{E,a}$ is one. Only the $B,C$ term survives the first
+two differences. Thus no single cube annihilates all the columns, even
+when selected after the prefix.
+
+\subsection{An integral covering formula for the remaining cost}\label{subsec:transverse}
+Define the cost of computing up to an additive correction by
+\begin{equation}\label{eq:quotient}
+ Q_{\mathcal B,k}(f)=\min_{g:\,Dg=Df}\CB(g)
+                   =\min_{u\in\mathcal K_{\mathcal B,k}}\CB(f+u).
+\end{equation}
+The correction is allowed only at the output. In general the kernel
+is not an ideal. Multiplication by a new signal may make a discarded
+term visible again. The path therefore records actual functions at
+intermediate steps, up to polarity only.
+
+After a prefix $P$ apply $D$ to each available column, keeping its
+weight. Write $E_P$ for this matrix with rows indexed by cubes.
+For any set of cubes with incidence vector $\lambda$ such that
+$\lambda^\top Df=1$, form the set of columns
+\[
+ J_\lambda=\{j:\lambda^\top(E_P)_j=1\}.
+\]
+Let $\tau_P(f)$ be the minimum weight of a set of columns meeting
+every $J_\lambda$. Use value zero when there are no constraints and
+$+\infty$ if some constraint is empty.
+
+\begin{theorem}[Cost of a shared prefix and its completion]\label{thm:residual}
+For every partition and order,
+\begin{align}
+ \tau_P(f)&=\min\left\{\sum_{j:a_j=1}w_j:E_Pa=Df,\ a_j\in\FF_2\right\},
+       \label{eq:integral}\\
+ Q_{\mathcal B,k}(f)&=\min_P
+       \bigl(p(P)+\max\{0,\tau_P(f)-1\}\bigr).
+       \label{eq:pathcomplete}
+\end{align}
+In particular $Q_{\mathcal B,k}(f)>s$ if and only if, for every prefix
+with $p(P)\le s$ and every set $J$ of columns of weight at most
+$s-p(P)+1$, there is a sum of at most $|J|+1$ cube rows vanishing on
+those columns and equal to one on $Df$.
+\end{theorem}
+\begin{proof}
+A set $J$ fails to meet some $J_\lambda$ exactly when a linear functional
+vanishes on the columns indexed by $J$ and detects $Df$. By linear
+separation this occurs exactly when $Df$ lies outside their span.
+A spanning set can be reduced to the columns used by one binary
+coefficient vector. In the separating case a basis of the rows of
+the augmented matrix $[(E_P)_J\mid Df]$ supplies the functional using
+at most $|J|+1$ rows. This proves \eqref{eq:integral}.
+
+A representation of positive weight $\tau_P(f)$ can be appended at
+cost $\tau_P(f)-1$ by Theorem~\ref{thm:exactpath}. The resulting polarity
+does not matter since $D1=0$. If $Df=0$, output a constant. Conversely,
+take a circuit attaining \eqref{eq:quotient} and use all its gates as
+the prefix. Its output is an available singleton of weight one or a
+constant. This gives the reverse inequality in \eqref{eq:pathcomplete}.
+Applying \eqref{eq:integral} at each remaining budget proves the test.
+\end{proof}
+
+The order of the quantifiers matters. In \eqref{eq:densecube} one
+check must annihilate every available column. Here the check may
+depend on the affordable set $J$ as well as the prefix. A target in
+the full span can still have large integral cost. For $k=1$ the kernel
+consists of constants and \eqref{eq:pathcomplete} recovers $C^\pm(f)$ on
+the full cube. For $k=3$ it gives a different question from
+\eqref{eq:densecube}, since all terms of order at most two in the
+blocks are free at the output, but the intermediate operations are
+charged for their operands.
+
+\section{Recovering satisfiability from block differences}\label{sec:guard}
+
+For the encoded predicate $f_m$, taking differences need not discard the
+entire decision problem. A single choice of varying positions recovers
+satisfiability on a smaller description. The other bits in the same
+blocks may still carry information about that description.
+
+\begin{theorem}[Recovery by guard clauses]\label{thm:guard}
+Let $m\ge4$, $q=\lfloor m/4\rfloor$ and $1\le k\le m-q-1$.
+Suppose that $k$ description bits can be chosen in distinct clauses
+and distinct blocks of $\mathcal B$. This holds in particular if
+$k\max_{B\in\mathcal B}|B|\le N$. There is a map $\iota(x,t)$ from
+a $q$-clause description $x$ and $k$ bits $t$ to an $m$-clause
+description that uses each input bit in exactly one position and
+fixes all remaining positions. Every $g$ with
+$D_{\mathcal B,k}g=D_{\mathcal B,k}f_m$ satisfies
+\begin{equation}\label{eq:guardxor}
+ f_q(x)=\sum_{t\in\{0,1\}^k}g(\iota(x,t))\qquad\text{in }\FF_2 .
+\end{equation}
+In particular,
+\[
+ \CB(f_q)\le 2^k\bigl(Q_{\mathcal B,k}(f_m)+1\bigr)-1 .
+\]
+\end{theorem}
+\begin{proof}
+Form the bipartite multigraph on clauses and blocks with one edge per
+description bit. Its maximum degree is
+$\Delta=\max\{N/m,\max_B|B|\}$. A maximum matching has size at least
+$N/\Delta$. Indeed, start at all unmatched clauses and follow unmatched
+edges to blocks and matched edges back to clauses. All reached blocks
+are matched, since a path to an unmatched block would augment the
+matching. The unreached clauses and reached blocks cover every edge.
+Each matched pair contributes exactly one vertex to this cover, and no
+unmatched vertex contributes. Counting incident edges gives the bound.
+Thus the stated size condition guarantees the required choice.
+
+Use the $k$ chosen clauses as guards and reserve one further clause.
+Place the $q$ clauses of $x$ in other positions, padding identifiers
+by leading zeros. The identifier widths satisfy
+$w(q)=w(m)-2$, since $w(j)=\lceil\log(j+1)\rceil
+=1+\lfloor\log j\rfloor$ for $j\ge1$. The two leading bits of every
+name in the smaller formula are therefore zero. Let $Z$ be the variable
+with the all-ones identifier and force it false by repeating $\neg Z$
+in the reserved clause.
+
+In guard $i$, put $t_i$ at the chosen bit. If this is a sign, use
+three occurrences of $Z$ with the other signs positive. If this is an
+identifier bit, use three positive literals with all identifier bits
+other than the chosen bit equal to one. In both cases $t_i=1$ makes
+the guard impossible. When $t_i=0$ the guard either contains $\neg Z$
+or addresses a variable whose name differs from that of $Z$ in one
+bit. Such a name still has at least one leading one, so it is outside
+the smaller formula. All these additional variables can be set true
+simultaneously, even when names coincide. Fill unused clauses with fixed
+tautologies.
+
+Consequently $f_m(\iota(x,t))$ equals $f_q(x)$ at $t=0^k$ and is zero
+elsewhere. For fixed $x$, the two settings of each chosen block differ
+only at its chosen bit. The sum over $t$ is therefore one entry of
+$D_{\mathcal B,k}f_m$, proving \eqref{eq:guardxor}. Use one copy of
+a minimizing circuit per setting of $t$ and $2^k-1$ binary XOR gates.
+\end{proof}
+
+\begin{corollary}[Polynomial boundedness]\label{cor:guardpoly}
+For each sufficiently large $m$ choose a partition $\mathcal B_m$ and
+an order $k_m=O(\log N)$ satisfying the hypotheses of
+Theorem~\ref{thm:guard}. The family $Q_{\mathcal B_m,k_m}(f_m)$ is
+polynomially bounded in $N$ if and only if $\CB(f_m)$ is.
+\end{corollary}
+\begin{proof}
+Taking $g=f_m$ gives one direction. For the other use $m=4q$ for
+each sufficiently large $q$. The two description lengths differ by a
+bounded factor, and $2^{k_m}$ is polynomial in the larger length.
+\end{proof}
+
+\begin{lemma}[Minimum support of a block difference test]\label{prop:minpoints}
+A nonempty set of distinct inputs on which every sum of functions of
+fewer than $k$ blocks has even weight contains at least $2^k$ points.
+A $k$-dimensional block cube attains equality.
+\end{lemma}
+\begin{proof}
+For $k=1$ the constant one forces even cardinality. For $k>1$ the same
+argument gives two distinct points. Slice on a block on which they differ.
+Each nonempty slice annihilates every function of fewer than $k-1$
+remaining blocks, since one may multiply that function by the indicator
+of the slice. Induction gives at least $2^{k-1}$ points in each of at
+least two slices. On a block cube every summand misses a varying block
+and cancels in pairs.
+\end{proof}
+
+This bound is sharp even for adaptive point queries in the following
+oracle problem. Take a function $h$ whose parity on a specified block
+cube is one, and let the oracle be $\beta h+u$ with unknown bit $\beta$
+and arbitrary $u\in\ker D_{\mathcal B,k}$. On any set of fewer than
+$2^k$ inputs the restrictions of the kernel span the whole function
+space on that set. Otherwise a nonzero annihilator would contradict
+Lemma~\ref{prop:minpoints}. Thus an all-zero transcript of fewer than
+$2^k$ queries is consistent with both values of $\beta$. Querying the
+cube suffices. This is an oracle bound and does not force a circuit
+to use separate copies for the different settings.
+
+\subsection{Many varying positions in a clause}\label{subsec:switches}
+For small blocks a guard can carry more than one varying bit. It
+suffices that an odd number of settings pass the guards. We also
+reserve some coordinates for indexing disjoint copies of the construction.
+
+\begin{lemma}[Disjoint embeddings]\label{lem:switches}
+Let $1\le q\le\lfloor m/4\rfloor$, $w=w(m)$ and $b=3(w-1)$.
+Choose $1\le k\le b(m-q-1)$ and set
+\[
+ a=\lceil k/b\rceil,\qquad T=(b-1)(m-q-1-a).
+\]
+There are $2^T$ maps $\iota_z(x,t)$, indexed by $T$-bit strings $z$,
+with disjoint images. Each inserts an arbitrary $q$-clause description
+$x$ and $k$ bits $t$ into distinct positions, using each bit once and
+fixing the remaining positions. For every $x,z$,
+\begin{equation}\label{eq:multi}
+ \sum_{t\in\FF_2^k}f_m(\iota_z(x,t))= f_q(x)\qquad\text{in }\FF_2 .
+\end{equation}
+In particular the sum is unchanged if we add to $f_m$ a polynomial
+over $\FF_2$ of degree less than $k$.
+\end{lemma}
+\begin{proof}
+Use $q$ clauses for $x$ with zero padding and one clause to force
+the all-ones name $Z$ false. In each of the next $a$ clauses make
+all literals positive and set the leading bit of each name to one.
+There are $b$ lower identifier bits per clause. Use $j_i$ of these
+positions for independent bits of $t$ in clause $i$, with
+$1\le j_i\le b$ and $\sum_i j_i=k$. Set the other lower bits to one.
+The clause fails when all its $j_i$ bits are one. In any other setting
+it contains a name different from $Z$ and outside the smaller formula.
+Such names can all be made true at once.
+
+In each remaining clause keep the positive signs and leading ones,
+fix a particular lower bit of the first name to zero and insert
+$b-1$ bits of $z$ in the remaining positions. Its first name can
+always be made true by the same assignment. Different $z$ give
+disjoint images. For fixed $x,z$ the number of accepting settings
+of $t$ is exactly
+\[
+ f_q(x)\prod_{i=1}^a(2^{j_i}-1).
+\]
+Each factor is odd. Every monomial of degree less than $k$ misses
+at least one varying position and therefore sums to zero.
+\end{proof}
+
+The construction also works if the last clauses are replaced by
+tautologies and the $k$ positions are distributed among any number
+of the $m-q-1$ available clauses, omitting those with no varying bit
+from the product. If these $k$ positions lie in distinct blocks,
+\eqref{eq:multi} is a block difference of order $k$.
+For singleton blocks the maximum order here is
+$3(w-1)(m-q-1)$. More generally, put
+\[
+ M=3(w-1)(m-q-1).
+\]
+From $\lceil k/b\rceil\le k/b+1$ we get
+$T\ge M-k-(m-q-1)-b$. Thus a degree allowance and the logarithm of
+the number of disjoint images can together consume almost $N$ bits
+when $q=o(m)$.
+
+\section{The volume of a shared computation}\label{sec:volume}
+
+The $2^k$ in Theorem~\ref{thm:guard} is expensive for a circuit.
+A tensor contraction can perform this sum with a single copy of the
+computation. We give the resulting lower bound, then show why the
+same relaxation cannot yield superpolynomial bounds on the full
+truth table of an $\mathsf{NP}$ language.
+
+\subsection{Three interpretations of the internal wires}
+A trivalent network has Boolean wires and a table at each vertex,
+of arity at most three. Each input bit has one exterior wire. Its
+volume counts vertices and wires, including exterior wires. For
+a function $f$ on $n$ input bits consider the following minima.
+\begin{itemize}
+\item $B(f)$ is the minimum volume with zero-one tables for which
+there is a consistent internal labeling exactly on the true inputs.
+Consistency means that all local tables take the value one.
+\item $V_{\mathbb K}(f)$ is the minimum volume with entries in the
+field $\mathbb K$ such that the sum over internal bits of the product
+of the entries is $f(x)$ at every $x$. We write $V_2$ for $\mathbb K=\FF_2$.
+\item $U(f)$ uses zero-one tables and one more exterior bit $b$.
+The \emph{integer} number of consistent labelings at $(x,b)$ must
+equal $[b=f(x)]$. There is no requirement of an acyclic evaluation order.
+\end{itemize}
+Pinning the last bit and converting a circuit to a network gives
+\begin{equation}\label{eq:unique}
+ \max\{V_2(f),V_2(1+f)\}\le U(f)+O(1),
+ \qquad U(f)=O(n+\CB(f)).
+\end{equation}
+Indeed, use the relation $[c=h(a,b)]$ for each gate $h$, and equality
+trees for all repeated uses of a wire. A tree with $d$ uses costs
+$O(d+1)$. There are at most $2s$ gate inputs for $s$ gates. Unary
+tables handle constants and unused inputs. All internal labels are
+forced in circuit order and the resulting labeling is consistent.
+See also \cite{Weis}. In particular a circuit is charged once for a
+shared gate and separately for each use through a gate input.
+
+\subsection{The list predicate and its encoding}
+Let $L=2^h$ and write $D_h$ for the indicator that the $L$ ordered
+pairs $(a_i,b_i)$, each in $\{0,\ldots,L-1\}^2$, are all distinct.
+Write $n_h=2Lh$ and $\mathrm{Col}_h=1+D_h$.
+
+\paragraph{External hypothesis (LD).}
+We use the single-list, binary-field case of the volume theorem
+stated in \cite[Theorem~2.2]{Nine}. There is a constant $\sigma>0$
+such that for all sufficiently large $h$,
+\begin{equation}\label{eq:LD}
+ V_2(D_h)>n_h h^\sigma .
+\end{equation}
+We take \eqref{eq:LD} as an external input. We do not verify its proof
+here. The deductions below require neither a bound on multiple lists
+nor the arithmetic hypothesis of Section~\ref{sec:formal}.
+For a related use of tagged permutations in a reduction to 3-SAT
+see \cite[Lemma~2.1]{Liu}.
+
+\begin{lemma}[A projection using each list bit once]\label{lem:collision}
+For $q\ge32$ put $h=\lfloor\log(q/16)\rfloor$. There is a coordinate
+embedding $\pi$ into the $q$-clause descriptions with
+\[
+ f_q(\pi(y))=\mathrm{Col}_h(y),\qquad
+ n_h=\Theta(q\log q),\qquad h=\Theta(\log q).
+\]
+Each of the $n_h$ list bits occupies one identifier position and all
+other bits are fixed.
+\end{lemma}
+\begin{proof}
+Use variables $X_j,Y_j$ with identifiers $j,L+j$ respectively
+for $0\le j<L$. Introduce selectors $Z_1,\ldots,Z_L$ and require
+\[
+ (\neg Z_i\lor X_{a_i}),\qquad(\neg Z_i\lor Y_{b_i}) .
+\]
+Repeat $\neg Z_i$ to fill the third positions. The low $h$ bits of the
+table names contain the two fields of record $i$, each exactly once.
+
+In either table, number the entries $T_1,\ldots,T_L$ temporarily.
+Use new flags $P_1,\ldots,P_L$ and impose
+\[
+ T_i\Rightarrow P_i\quad(1\le i\le L),\qquad
+ P_{i-1}\Rightarrow P_i,\quad P_{i-1}\Rightarrow\neg T_i\quad(2\le i\le L).
+\]
+A true entry excludes all later entries. Conversely the prefix
+disjunctions give flags when at most one entry is true.
+
+To require at least two selectors introduce $B_0,\ldots,B_L$ and
+$C_0,\ldots,C_L$. Force $\neg B_0,\neg C_0,C_L$ and impose
+for $1\le i\le L$
+\[
+ B_i\Rightarrow(B_{i-1}\lor Z_i),\quad
+ C_i\Rightarrow(C_{i-1}\lor B_{i-1}),\quad
+ C_i\Rightarrow(C_{i-1}\lor Z_i).
+\]
+By induction $B_i$ requires at least one selection through $i$,
+and $C_i$ requires at least two. The actual threshold indicators
+satisfy these implications. Two selected positions must therefore
+agree in both fields, and a repeated record supplies a satisfying
+choice of two positions and the corresponding table entries.
+
+There are $2L+2(3L-2)+3L+3=11L-1$ clauses and
+$3L+2L+2(L+1)=7L+2$ names. Both fit since $16L\le q<32L$.
+Repeat fixed literals to fill short clauses and add fixed tautologies.
+These same inequalities prove the estimates on $n_h,h$.
+\end{proof}
+
+The difference between existence and uniqueness already appears here.
+An existential network can guess two distinct positions by two vectors
+with exactly one set bit each, checking this condition by running counts
+capped at two. For each of the $2h$ bit positions use conjunctions with
+the selection bits and disjunctions to read and compare the two values.
+This gives $B(\mathrm{Col}_h)=O(n_h)$. Under (LD), pinning the output
+to zero gives $U(\mathrm{Col}_h)=\Omega(n_h h^\sigma)$.
+Testing every pair still takes only $O(L^2h)$ gates. The restriction
+alone cannot exclude polynomial-size circuits.
+
+\subsection{One network for all settings of the guards}
+The following statement separates the reduction from the external
+estimate. Let $N_j=3j(w(j)+1)$ and $N=N_m$.
+
+\begin{theorem}[Summation over a single computation]\label{thm:sumtransfer}
+Suppose $32\le q\le m$, $k\ge1$ and $\iota$ inserts the bits of a
+$q$-clause description and $k$ extra bits into distinct positions of
+an $m$-clause description, fixing the others. Suppose $g$ satisfies
+\[
+ \sum_{t\in\FF_2^k}g(\iota(x,t))=f_q(x)
+ \quad\text{for every }x.
+\]
+With $h$ as in Lemma~\ref{lem:collision},
+\begin{equation}\label{eq:onetransfer}
+ V_2(D_h)\le V_2(g)+O(N)\le U(g)+O(N)\le O(N+\CB(g)).
+\end{equation}
+In particular, under (LD),
+\[
+ N+\CB(g)=\Omega\big(q(\log q)^{1+\sigma}\big)
+\]
+for all sufficiently large $q$, uniformly in $k$.
+\end{theorem}
+\begin{proof}
+Insert $\pi(y)$ for $x$ and sum over $t$ in a network for $g$.
+Connect constants by unary pins and put the all-ones unary table
+on each free summation wire. For each list input $y$ this gives
+\[
+ \sum_t g(\iota(\pi(y),t))=\mathrm{Col}_h(y)
+\]
+in the binary field. To complement the answer, introduce one more
+summation bit $r$. Feed $r y_j$ in place of $y_j$ at each list
+position. One equality tree distributes $r$ and one binary AND
+per position performs the substitution. Since the all-zero list
+has a collision,
+\[
+ \sum_{r,t}g(\iota(\pi(ry),t))
+   =\mathrm{Col}_h(y)+\mathrm{Col}_h(0)=D_h(y).
+\]
+All added wire values except $r,t$ are forced once $r,t,y$ are fixed.
+This gives the first inequality with additive overhead, even if the
+network for $g$ itself uses cancellations. For a circuit one could
+instead pin $g(\iota(\pi(y),t))\xor[t=0^k]$ to one and sum over $t$.
+Now apply \eqref{eq:unique}, Lemma~\ref{lem:collision} and, in the
+last assertion only, \eqref{eq:LD}.
+\end{proof}
+
+\begin{corollary}[A bound uniform over prefixes]\label{cor:robustprefix}
+Assume (LD). For all sufficiently large $m$, every partition and
+order as in Theorem~\ref{thm:guard} satisfy
+\begin{equation}\label{eq:allprefix}
+ p(P)+\max\{0,\tau_P(f_m)-1\}\ \ge\ Q_{\mathcal B,k}(f_m)
+      \ \ge\ cN(\log N)^\sigma
+ \qquad\text{for every }P
+\end{equation}
+with one absolute constant $c>0$. The bound on $Q$ also holds whenever
+one can choose $k$ of the $M$ lower positions of
+Section~\ref{subsec:switches} in distinct blocks with $q=\lfloor m/4\rfloor$.
+In particular $\CB(f_m)$ and $\CB(1+f_m)$ satisfy the same lower bound.
+\end{corollary}
+\begin{proof}
+Every representative $g$ with $Dg=Df_m$ satisfies the summation
+identity, either by Theorem~\ref{thm:guard} or by the last observation
+of Section~\ref{subsec:switches}. Since $q=\Theta(m)$, the lower bound
+in Theorem~\ref{thm:sumtransfer} dominates its additive $O(N)$ term.
+Take the minimum over $g$ and apply Theorem~\ref{thm:residual}.
+Both polarities are representatives.
+\end{proof}
+
+For example, take one block per clause and $k=\lfloor m/2\rfloor$.
+An arbitrary XOR of arbitrary functions, each depending on fewer
+than $k$ clauses, is then free at the output. Alternatively one
+can supply every point indicator of each small block as an initial
+signal in Section~\ref{subsec:priced}. For blocks of size at most
+$b'=\lfloor\eta\log\log N\rfloor$ with $0<\eta<\sigma$,
+these signals cost $O(N2^{b'})=o(N(\log N)^\sigma)$ gates by direct
+conjunctions. The bound survives up to the constant. Combinations of
+the initial signals are still charged. The argument gives no comparable
+superlinear estimate for the free linear span model of \eqref{eq:densecube}.
+
+\subsection{Degree and exceptional inputs}
+Write $\mathrm{wt}(v)$ for the size of the support of a Boolean
+function $v$. Degree refers to the multilinear representative over
+$\FF_2$. Neither a degree bound nor a weight bound here entails any
+bound on the size of a description of the error.
+
+\begin{theorem}[Simultaneous additive errors]\label{thm:adderrors}
+Assume (LD) and fix $0<\varepsilon<1$. For every sufficiently large $m$,
+let $d\ge0$ be an integer and let $u,v$ be arbitrary Boolean functions
+on the $N$ description bits such that
+\begin{equation}\label{eq:errbudget}
+ \deg u\le d,\qquad d+\log(1+\mathrm{wt}(v))\le(1-\varepsilon)N .
+\end{equation}
+Then $g=f_m+u+v$ satisfies
+\[
+ V_2(g),\quad U(g),\quad \CB(g)
+       \ \ge\ c_\varepsilon N(\log N)^\sigma
+\]
+for some $c_\varepsilon>0$ independent of $d,u,v$.
+For any fixed $0<\delta<\min\{1,\sigma\}$ we may replace the right
+side of \eqref{eq:errbudget} by $N-2N/(\log N)^\delta$ if the lower
+bound is replaced by $c_\delta N(\log N)^{\sigma-\delta}$.
+\end{theorem}
+\begin{proof}
+Put $q=\lfloor\varepsilon m/4\rfloor$ and $k=d+1$.
+With $M$ as in Section~\ref{subsec:switches},
+\[
+ \frac{M}{N}=\frac{w-1}{w+1}\left(1-\frac{q+1}{m}\right)
+        \longrightarrow 1-\varepsilon/4 .
+\]
+Consequently $k\le M$ and
+$T\ge M-k-O(m+w)\ge\log(1+\mathrm{wt}(v))$ for sufficiently large $m$.
+Since $2^T>\mathrm{wt}(v)$, one of the disjoint images of
+Lemma~\ref{lem:switches} avoids the support of $v$ entirely.
+Fix that one image for all $x,t$. The sum over $t$ eliminates $u$,
+leaving $f_q(x)$. Apply Theorem~\ref{thm:sumtransfer} and absorb the
+linear term as in Corollary~\ref{cor:robustprefix}.
+
+For the second assertion put $q=\lfloor m/(\log m)^\delta\rfloor$.
+Now $q\le\lfloor m/4\rfloor$ eventually,
+$N-M=(1+o(1))N/(\log N)^\delta$ and
+$m+w=o(N/(\log N)^\delta)$. The same disjointness argument applies.
+The lower bound before subtracting $O(N)$ has order at least
+$N(\log N)^{\sigma-\delta}$, which still dominates $N$.
+\end{proof}
+
+In particular a circuit below the first threshold has distance at
+least $2^{(1-\varepsilon)N-d}-1$ from $f_m+u$ for each $d\le(1-\varepsilon)N$
+and $\deg u\le d$. This is a bound on the number of disagreements.
+The corresponding fraction of the cube can be exponentially small.
+
+\subsection{A limit of summing over internal bits}\label{subsec:volumelimit}
+It is important that the search for stronger bounds retain more than
+the sum over internal labelings. The following argument is the
+nonuniform use of isolation \cite{VV}.
+
+\begin{proposition}[Polynomial volume for verification]\label{prop:volumelimit}
+Let $f$ range over the length-$n$ characteristic functions of a
+language in $\mathsf{NP}$. Both $B(f)$ and $V_{\mathbb K}(f)$ are
+polynomially bounded for every fixed finite field $\mathbb K$.
+The networks may depend on the length.
+\end{proposition}
+\begin{proof}
+Use a polynomial-size deterministic verification circuit with
+$p=p(n)$ witness bits. Free guesses for these bits give the assertion
+for $B$. For a trial, choose $j$ uniformly from $1,\ldots,p+1$ and
+restrict the witnesses to the zero fiber of a uniform affine map
+$\FF_2^p\to\FF_2^j$. At any two distinct points its values are
+independent and uniform, as follows by choosing the rows and the
+constant terms independently. On an input with $t>0$ witnesses take
+$j$ with $2t\le 2^j<4t$. Conditional on this $j$, the number $X$ of
+surviving witnesses has mean $\mu=t2^{-j}\in(1/4,1/2]$ and
+$\E[X(X-1)]\le\mu^2$. Hence
+\[
+ \Pr[X=1]\ge\E[X-X(X-1)]\ge\mu-\mu^2\ge1/8 .
+\]
+An unrestricted trial succeeds with probability at least $1/(8(p+1))$.
+With $8(p+1)(n+1)$ independent trials the probability of missing any
+yes input of length $n$ is at most $2^n e^{-(n+1)}<1$. Fix a list
+of trials that succeeds simultaneously. No witness ever survives
+on a no input.
+
+Contract the deterministic verifier for trial $i$, summing over its
+witness bits and pinning acceptance. The result $z_i$ is the count in
+the prime subfield. In characteristic $\ell$ the answer is
+\[
+ 1-\prod_i(1-z_i^{\ell-1}).
+\]
+Indeed each nonzero residue gives one after exponentiation, and an
+isolating trial gives residue one. Use disjoint internal wires for
+products and equality trees for shared inputs. To form $1-z$ use a
+selector. In one branch evaluate the original tables with a single
+extra factor $-1$. In the other branch require every original internal
+wire to be zero and ignore the exterior bits, giving one labeling of
+weight one. The selector is distributed by an equality tree. This
+increases local arities by at most one. A bounded-arity table splits
+at constant cost by computing the indicators of its finitely many
+input tuples with binary gates, and attaching to each indicator a
+unary table giving the desired entry at one and weight one at zero.
+The indicators have unique internal values. There are only two layers
+of subtraction and $\ell$ is fixed, so the volume is polynomial.
+\end{proof}
+
+Computing the value of a small network by contraction may still be
+expensive. In contrast, polynomial $U$ is equivalent to polynomial-size
+nonuniform unambiguous verification for \emph{both} answers. In one
+direction guess all internal labels and check all tables. In the other
+direction use the output bit to choose the verifier, fix the unused
+witness to zero and force all circuit values deterministically.
+Neither direction supplies an efficient way of finding a unique
+labeling. In a circuit, fixing the inputs determines every wire in
+the prescribed order. This is the extra condition used by the path
+model of Section~\ref{sec:ordered}.
+
+A parity test on input descriptions in Theorem~\ref{thm:residual}
+is a functional on an already specified function. It places no
+bound on the cost of contracting that function over internal labels.
+Proposition~\ref{prop:volumelimit} precludes a superpolynomial
+bound obtained solely by lower-bounding $V_{\mathbb K}(f_m)$.
+
+\section{Adaptive checks and representations of signals}\label{sec:adaptive}
+
+How much information does a check require? We compare the support
+of one check, the size of a fixed list from which every prefix can
+choose a check, and the number of linear coordinates needed to
+represent many checks. A check must annihilate the available products.
+Detecting a particular target imposes a further condition. We begin with quadratic operations with free
+linear combinations, allowing the initial span $L_{\mathcal B}$.
+We return to the actual binary gate budget in
+Section~\ref{subsec:jointtest}.
+
+\subsection{The support needed for an adaptive check}\label{subsec:distance}
+All sums in this subsection are over $\FF_2$. For a prefix of $K$ quadratic
+operations on the full $n$-cube starting with $L_{\mathcal B}$, let $A$ be the span of the initial
+functions and the $K$ computed signals. Write $\delta(A)$ for the
+minimum size of a nonempty set $S$ satisfying
+\[
+ \sum_{x\in S}u(x)v(x)=0\qquad(u,v\in A),
+\]
+with minimum $+\infty$ if there is no such set. In particular,
+$\delta(A)>d$ means that $\sq A$ restricts surjectively to every set
+of at most $d$ points. We first construct a prefix for which even an
+adaptively selected check needs many inputs. We then show that checks
+of this order suffice for almost all translations of every prefix on
+the encoded SAT problem.
+
+\begin{lemma}[Growth under self-orthogonality]\label{lem:distancegrowth}
+Let $U\le\FF_2^t$ contain the all-ones vector and separate the $t$
+positions. If $U\subseteq U^\perp$ under the usual dot product and
+$\dim U=r$, then $\dim\sq U\ge 5r/3$.
+\end{lemma}
+\begin{proof}
+Take a generator matrix $[I_r\mid B]$ after permuting the positions.
+Then $BB^\top=I_r$, so $B$ contains an invertible submatrix $C$
+of order $r$. Its columns $c_j$ have odd weight since $U$ contains
+the all-ones vector. They have weight at least three since all the
+columns of the generator matrix are distinct.
+
+Products of distinct basis rows vanish on the first $r$ positions.
+On the chosen remaining positions their matrix has columns consisting
+of the entries above the diagonal of $c_jc_j^\top$. Let $E$ be the
+space of dependencies among these columns. For $\lambda\in E$,
+\[
+ C\operatorname{diag}(\lambda)C^\top=\operatorname{diag}(C\lambda),
+ \qquad C\operatorname{diag}(\lambda)=
+ \operatorname{diag}(C\lambda)C^{-\top}.
+\]
+If the coordinate functional $\lambda_j$ is nonzero on $E$, each
+$i$ with $C_{ij}=1$ satisfies $(C^{-\top})_{ij}=1$ and
+$(C\lambda)_i=\lambda_j$ throughout $E$. Thus distinct nonzero
+coordinate functionals have disjoint corresponding column supports.
+There are at most $r/3$ such functionals, and they span the dual of $E$.
+Consequently the products supply at least $2r/3$ dimensions independent
+of $U$, proving the lemma.
+\end{proof}
+
+\begin{theorem}[Large checks for one prefix]\label{thm:distance}
+For $K\ge16n$ and sufficiently large $n$, some legal prefix of $K$
+quadratic operations has
+\[
+ \delta(A)\ \ge\ c\,K^2/n
+\]
+for an absolute constant $c>0$. This holds for every block partition.
+\end{theorem}
+\begin{proof}
+First construct a prefix with $\delta(A)>n$. At each of $k=16n$
+steps append a uniform element of the current $\sq A$. This is legal
+by choosing a random linear combination of products of available
+signals. On a fixed nonempty $t$-point set $S$, let $U=A|_S$ and
+let $r$ be the rank of the initial affine functions on $S$.
+A surviving check requires $U\subseteq U^\perp$ at every step.
+In that case $2r\le t\le 2^{r-1}$, so $r\ge4$. The upper bound
+counts the points in the affine hull of $S$. The restricted new
+signal is uniform in $\sq U$, so by Lemma~\ref{lem:distancegrowth}
+the conditional probability of no increase in dimension is at most
+$2^{-2r/3}$ while the check survives.
+
+There can be at most $t/2$ increases for a surviving check. Summing
+over their possible locations bounds the survival probability by
+$2^{k-(2r/3)(k-t/2)}$. There are at most $2^{nr+rt}$ choices of
+$S$ for fixed $t,r$, by choosing $r$ affinely independent points and
+then points in their affine hull. For $t\le n$ the total for each
+pair is at most
+\[
+ 2^{nr+rt+k-(2r/3)(k-t/2)}\le 2^{-4nr}.
+\]
+Summing over the pairs proves existence of the initial prefix.
+
+Suppose now $\delta(A)>d$ with $d\ge n$. Append $2q$ independent
+uniform elements of the current $\sq A$, where
+$q=\lceil32\sqrt{nd}\rceil$. Fix $S$ of size $d<t\le\lfloor3d/2\rfloor$.
+The space $V=(\sq A)|_S$ has dimension at least $d$. The dot
+product on $V$ has rank $h\ge 2d-t\ge d/2$ since its radical is
+contained in $V^\perp$. Modulo the radical, the new signals restrict
+to independent uniform vectors in a nondegenerate space of dimension
+$h$. For $S$ to survive, each of the first $q$ vectors must be
+orthogonal to each of the last $q$.
+
+Put $a=\lfloor\min(q,h)/4\rfloor$. The probability that the first group
+spans at most $a$ dimensions is bounded by
+$2^{ah-q(h-a)}\le 2^{-qh/2}$, by enumerating spaces generated by
+$a$ vectors. Otherwise the orthogonality requirements on the second
+group have conditional probability at most $2^{-q(a+1)}$.
+Their sum is at most $2^{1-q\min(q,h)/4}\le 2^{1-4nd}$.
+There are at most $2^{2nd}$ sets in the indicated size range for
+large $n$. Thus some choice gives distance greater than
+$\lfloor3d/2\rfloor$.
+
+Iterating to any threshold $D\ge n$ costs at most $C\sqrt{nD}$
+operations including the first $16n$, for an absolute $C$, by a
+geometric sum. For $K\ge Cn$ take $D=\lfloor K^2/(C^2n)\rfloor$.
+For $16n\le K<Cn$ the initial prefix suffices. Pad with zero operations.
+\end{proof}
+
+For comparison, suppose $K\ge16n$, $\log K=o(n)$ and the initial
+span has dimension $O(K)$. Then every prefix has $\delta(A)=O(K^2/n)$.
+Indeed, put $R=\dim\sq A=O(K^2)$ and $a=\lceil2(R+1)/n\rceil$.
+There are at least $(2^n/a)^a>2^R$ subsets of size $a$ for all large
+$n$. Two have the same sum of the evaluation vectors of a basis of
+$\sq A$. Their symmetric difference is a nonempty check of size at
+most $2a$. This counting argument does not require the check to
+detect a specified function.
+
+\subsection{Parallel cubes and translations of the target}\label{subsec:translated}
+For a particular target we must also ensure that the sum of the
+target values on the check is odd. We first keep the space of functions
+fixed and translate the target. We can then move the translations to
+the inputs of the computation.
+
+\begin{theorem}[Checks on translates]\label{thm:translated}
+Let $f$ have odd weight on a coordinate subcube of dimension $p+3$.
+Choose three free bits as axes and write $Q_y$, $y\in\FF_2^p$, for the
+disjoint parallel cubes they determine. Let $V$ be an $R$-dimensional space of
+binary functions on the full cube.
+For integers $a,M$ with $1\le a\le M\le 2^p$ and
+$\binom Ma>2^R$, all but fewer than $M$ shifts $z\in\FF_2^p$
+admit a set $I$ of at most $2a$ indices with
+\begin{equation}\label{eq:shiftedcheck}
+ \sum_{y\in I}\sum_{x\in Q_y}h(x)=0\quad(h\in V),\qquad
+ \sum_{y\in I}\sum_{x\in Q_{y+z}}f(x)=1 .
+\end{equation}
+If one allows arbitrary numbers of cubes, at most $R$ shifts fail.
+\end{theorem}
+\begin{proof}
+Put $F(y)=\sum_{x\in Q_y}f(x)$ and let $b_y\in\FF_2^R$ be the sums
+over $Q_y$ of a basis of $V$. Among any $M$ indices, two distinct
+$a$-subsets give equal sums of $b_y$. Their symmetric difference yields
+a nonempty relation of weight at most $2a$. Delete one index in its
+support and repeat until fewer than $M$ indices remain. The relations
+are independent, since each deleted index is absent from all later
+relations. Their span has codimension less than $M$ in
+$\FF_2^{\FF_2^p}$.
+
+The $2^p$ translates $F(y+z)$ form an orthonormal basis. Their
+self-products sum to one by odd weight, and for distinct shifts $z,z'$
+the terms pair under $y\mapsto y+z+z'$. Hence fewer than $M$
+translates are orthogonal to every selected relation. Each other
+translate is detected by some relation in our list. Without a weight
+limit we may take the whole kernel of the matrix with columns $b_y$,
+which has codimension at most $R$.
+\end{proof}
+
+\begin{corollary}[Sharp support sizes for translated prefixes]\label{cor:shifteddistance}
+Suppose $p=\Omega(n)$, $K\ge16n$, $\log K=o(n)$ and the initial span
+has dimension $O(K)$. Choose the three axes in distinct blocks.
+For any legal prefix of $K$ quadratic operations, translate its inputs
+by flipping a subset of the other $p$ free bits, keeping $f$ fixed.
+For all but a $2^{-\Omega(n)}$ fraction of the shifts there is a
+check detecting $f$ on a union of $O(K^2/n)$ disjoint parallel cubes.
+For the prefix of Theorem~\ref{thm:distance} both the minimum number
+of points and the minimum number of cubes are $\Theta(K^2/n)$
+for these successful shifts, even allowing arbitrary axes and
+cancellations in a sum of three-dimensional cubes.
+\end{corollary}
+\begin{proof}
+Take $V=\sq A$, so $R=O(K^2)$. Set $M=\lceil2^{p/2}\rceil$ and
+$a=\lceil4(R+1)/p\rceil$. For large $n$ we have
+$\binom Ma\ge(M/a)^a>2^R$ since $\log a=o(p)$.
+For each successful $z$ take $S=\bigcup_{y\in I}Q_{y+z}$. By
+\eqref{eq:shiftedcheck}, the sum on $S$ detects $f$ and annihilates
+every function of $V$ translated by $z$. Input flips preserve the
+block span and legality, and permute the points in a distance test.
+Finally a sum of $t$ three-dimensional cubes has support at most $8t$.
+\end{proof}
+
+For encoded SAT put $n=N$. Proposition~\ref{prop:gsdegree} gives
+an odd subcube with $p+3=N-w-1$. A second example uses only free
+identifier bits. Force $X_0$ false by a repeated negative
+clause and fix all other signs positive. Then $p+3=3(m-1)w$, and
+exactly $(2^{3w}-1)^{m-1}$ such descriptions are satisfiable, an odd
+number. With blocks of length $\lfloor\log\log N\rfloor$ and a possible
+shorter final block, the hypotheses hold at $K=\lfloor N\log N\rfloor-1$.
+The corollary concerns a fraction of translations of \emph{each}
+prefix. The unshifted prefix may be exceptional. Even one monomial
+of degree $p+3$ has odd weight on its own cube and can be computed
+with $p+2$ products. Thus this conclusion alone cannot give a
+worst-case circuit lower bound.
+
+\subsection{Affine shears and a unique satisfiable point}\label{subsec:shears}
+A translation selects a single shift. To test several independent shifts
+we let the shift in one group of coordinates depend affinely on a second
+group. Here the initial space is the affine span $L_N$ of
+Section~\ref{sec:shared}, corresponding to singleton blocks. A general
+affine change need not preserve $L_{\mathcal B}$ for larger blocks.
+
+\begin{theorem}[Checks after a shear]\label{thm:shearsat}
+For all sufficiently large $m$ there are disjoint groups of $d,h=\Theta(N)$
+description bits, denoted by $x$ and $y$. Choose uniformly among the
+$2^{d(h+1)}$ affine maps
+\[
+ S_{L,b}:(x,y)\longmapsto(x+Ly+b,y),
+ \qquad L\in\FF_2^{d\times h},\quad b\in\FF_2^d,
+\]
+leaving all other coordinates unchanged. Fix a prefix of $K$ quadratic
+operations with available span $A$, put $V=\sq A$ and write
+$R=\dim V\le 1+\binom{N+K+1}{2}$. Apply $S_{L,b}$ to the prefix inputs,
+keeping $f_m$ fixed. Then
+\begin{equation}\label{eq:shearfail}
+ \Pr\bigl[f_m\in\{g\circ S_{L,b}:g\in V\}\bigr]
+    \le \min\{1,R/2^d\}^{h+1}.
+\end{equation}
+If $\log(N+K)=o(N)$, all but a $2^{-\Omega(N^2)}$ fraction of these
+maps admit a check as in \eqref{eq:oddtest} for the transformed prefix
+on $O(1+R/N)$ descriptions, exactly one of which is satisfiable.
+\end{theorem}
+\begin{proof}
+Put $a=w-2$ and $L_0=2^a$. Force names $1,\ldots,L_0-1$ false by
+repeating their negative literals in separate clauses. This uses fewer than
+$m/2$ clauses, since $2^{w-1}\le m$. Split the remaining clauses as evenly
+as possible between the two forms below.
+\[
+ (X_{u_i}\lor X_1\lor X_1),\qquad
+ (X_0\lor\neg X_0\lor X_{v_j}).
+\]
+The $u_i$ range over the low $a$ bits with the high bits zero, and $v_j$ is
+an arbitrary $w$-bit name. Collect these free bits into $x\in\FF_2^d$ and
+$y\in\FF_2^h$ respectively. Each group has size $\Theta(N)$. On this subcube, suppressing fixed coordinates,
+$f_m(x,y)=\id[x=0]$, since only name zero among the $u_i$ can be true.
+
+The shear acts only on the chosen coordinates and is its own inverse.
+Since it preserves $L_N$, the final product space after substitution is
+precisely the pullback of $V$. If this space contains $f_m$, the original
+space restricted to our subcube must contain the graph indicator $\id[x=Ly+b]$.
+
+On a fixed fiber $y$ at most $R$ point indicators belong to its restricted
+space, because different point indicators are independent. On the $h+1$
+fibers $0,e_1,\ldots,e_h$ the prospective points $b,b+Le_1,\ldots,b+Le_h$
+are independent and uniform. Indeed, their tuple specifies $(L,b)$ uniquely.
+This proves \eqref{eq:shearfail}.
+
+On a fixed fiber let $u_x\in\FF_2^R$ be the evaluation vector of a basis of $V$.
+Set $M=\lceil2^{d/2}\rceil$ and $a_0=\lceil4(R+1)/d\rceil$. Since
+$\log R=o(d)$, for large $m$ we have
+\[
+             \binom{M}{a_0}\ge (M/a_0)^{a_0}>2^R .
+\]
+Among any $M$ points, two distinct $a_0$-subsets have equal sums of
+$u_x$. Their symmetric difference is a nonempty dependence on at most
+$2a_0$ points. Hence fewer than $M$ points belong to no such dependence,
+since otherwise we could choose all $M$ points among them.
+
+If the prospective point $Ly+b$ belongs to a dependence, pull that set
+back through the shear. The sum on every changed signal product is zero.
+The set contains $x=0$ and no other satisfying description. Using the
+same $h+1$ independent fibers as before, the failure probability is at most
+\[
+       (M/2^d)^{h+1}=2^{-\Omega(N^2)} .
+\]
+The size bound follows from $d=\Theta(N)$.
+\end{proof}
+
+\paragraph{A common check.}
+For a fixed collection of prefixes, take $V$ to be the sum of their
+product spaces and $R$ its dimension. The same proof gives a single
+check against the whole collection after one common shear, with the
+stated support estimate whenever $\log R=o(N)$. In particular this
+applies to any polynomial number of polynomial-length prefixes.
+
+\paragraph{A distribution on prefixes.}
+Generate a prefix successively by choosing the next signal uniformly in
+the current space $\sq A$. This distribution is invariant under precomposition
+with an invertible affine input map. The initial affine space is preserved,
+and pullback bijects each subsequent product space with the corresponding
+transformed product space. Induction gives invariance of the entire law.
+Thus averaging Theorem~\ref{thm:shearsat} over this distribution proves the same
+$2^{-\Omega(N^2)}$ failure bound for the original, unmodified target and
+a random prefix, using $1+\binom{N+K+1}{2}$ in place of $R$.
+
+\paragraph{The exceptional case.}
+On our subcube a circuit can recognize $x=0$ by a product of $d$ literals.
+A prefix with that signal admits no detecting check supported on this
+subcube at the identity shear. The restricted problem alone therefore cannot rule out all prefixes.
+
+To see the limitation on the full input cube, take the easy
+target $h_0=\id[x=0]$, ignoring all other bits. The proof of Theorem~\ref{thm:shearsat}
+applies to $h_0$ without change. Yet $r(h_0)=d-1$ by the degree bound
+and the literal product. Therefore even an exceptional fraction as small as
+the one in Theorem~\ref{thm:shearsat} is compatible with a linear-size circuit. A worst-case lower bound
+must also exclude prefixes chosen for the specified target.
+
+
+\subsection{The number of individual checks in a fixed list}\label{subsec:longlist}
+We return to Proposition~\ref{prop:fixedlist}. An input set $S$ will
+be said to survive a prefix if $S\ne\varnothing$ and its parity
+functional $\lambda_S$ vanishes on $\sq A$. Once $S$ fails this
+condition, extending the prefix cannot restore it. We use the affine
+initial span $L_n$ and uniform random choices in each current
+$\sq A$ as above.
+
+For a space $A$ containing $L_n$ let $A^{\langle j\rangle}$ be the
+span of products of $j$ members of $A$, including the empty product
+$1$ at $j=0$. For a nonzero linear functional $\lambda$ on $V_n$ put
+\[
+ t_A(\lambda)=\min\{j:\lambda|_{A^{\langle j\rangle}}\ne0\}.
+\]
+This length is at most $n$ by point indicators. A nonempty set $S$
+survives precisely when $t_A(\lambda_S)\ge3$.
+
+\begin{lemma}[Shortening a detecting product]\label{lem:shorterproduct}
+Let $t=t_A(\lambda)\ge2$ and choose $q$ uniformly in $\sq A$.
+For $A'=A+\Span\{q\}$ we have
+\[
+ t-1\le t_{A'}(\lambda)\le t,\qquad
+ \Pr[t_{A'}(\lambda)=t]\le 2^{-\binom t2}.
+\]
+\end{lemma}
+\begin{proof}
+In a product of $j$ elements of $A'$, expand the factors and use
+$q^2=q$. Each term has at most one $q$, which expands into products
+of two elements of $A$. Thus each resulting product has length at most
+$j+1$. This proves the first
+two inequalities. Choose $u_1,\ldots,u_t\in A$ with
+$\lambda(\prod_i u_i)=1$. As $q$ varies, the $\binom t2$ bits
+\[
+ \lambda\left(q\prod_{\ell\notin\{i,j\}}u_\ell\right)\qquad(i<j)
+\]
+are independent and uniform. The choice $q=u_i u_j$ gives the
+corresponding unit vector since every other component has a repeated
+factor and vanishes by minimality. If any bit is one, the length drops.
+\end{proof}
+
+\begin{theorem}[A lower bound for fixed lists]\label{thm:longlist}
+For $K\ge64n$ and sufficiently large $n$, let $\mathcal D$ be a
+fixed list of nonempty subsets of the $n$-cube. Suppose some member
+survives each prefix of $K$ quadratic operations. Then
+\begin{equation}\label{eq:longlist}
+ |\mathcal D|\ge 2^{\Omega(K(\log K)^2)}.
+\end{equation}
+In particular, for $K=\lfloor n\log n\rfloor-1$ the list has
+$2^{\Omega(n(\log n)^3)}$ members or more.
+\end{theorem}
+\begin{proof}
+We first prove the bound with $\log n$ in place of $\log K$.
+By the first part of the proof of Theorem~\ref{thm:distance}, there is
+a prefix of $16n$ operations with $\delta(A_0)>n$, where $A_0$
+is its available span. Every surviving $S$ has more than $n$ points.
+The restriction of $\sq{A_0}$ to $S$ has rank at least $n$, since
+evaluation rows at any $n$ points are independent. By counting products,
+$\dim(A_0|_S)\ge r=\lfloor n^{1/3}\rfloor$ for all sufficiently large $n$.
+Fix such an $S$ and choose a subspace $B\le A_0$ of dimension $r$
+restricting injectively to $S$. Only the analysis depends on $S$.
+The random continuation uses the same law for all $S$.
+
+\emph{Short products for all functionals in a space.}
+For $b\in B$ let $\lambda_b(g)=\lambda_S(bg)$. These functionals form an
+$r$-dimensional space, because evaluations can isolate every point of $S$.
+Put $T=\lceil\log n\rceil$ and $L=\lfloor K/4\rfloor$. During the next $L$
+random steps, if a fixed nonzero $\lambda_b$ ends with length above $T$,
+at least $L-n$ steps had no decrease with length above $T$. Lemma~\ref{lem:shorterproduct} and a union over step locations and $b$ give probability at most
+\[
+ 2^{r+L-\binom{T+1}{2}(L-n)}=2^{-\Omega(K(\log n)^2)}
+\]
+for any such failure. From now on suppose every nonzero $\lambda_b$ has
+length at most $T$. This property persists.
+
+For a single functional of length three, Lemma~\ref{lem:shorterproduct}
+gives only the bound $1/8$ on a step with no decrease. We use several functionals at
+once to obtain many independent equations on the next signal.
+
+\emph{Simultaneous constraints.}
+Fix a subspace $B'\subseteq B$ of dimension $r'=\lceil r/2\rceil$ and run another
+$L$ random steps. We bound the probability that all its functionals still
+vanish on $\sq A$ at the end. On this event, by monotonicity, every nonzero one has length in $[3,T]$ throughout. Filter $B'$ by
+\[
+ F_j=\{b\in B':\lambda_b(A^{\langle j-1\rangle})=0\},
+                       \qquad 3\le j\le T+1.
+\]
+Here $F_3=B'$, $F_{T+1}=0$, and all spaces can only shrink. Thus at most
+$r'T=o(K)$ steps change the filtration. At a step starting with $F_3=B'$ some quotient
+$F_j/F_{j+1}$ has dimension $a\ge r'/T$.
+
+Choose a basis $u_1,\ldots,u_v$ of $A$. Map $b\in F_j$ to the vector of
+values $\lambda_b(\prod_{i\in I}u_i)$ over the $j$-subsets $I$ of $[v]$.
+Its kernel in $F_j$ is $F_{j+1}$, since repeated factors reduce the length.
+Row elimination gives $a$ functionals with distinct lexicographically
+largest nonzero sets $I$. Order subsets of fixed size by their binary
+incidence vectors in a fixed coordinate order.
+
+For each such functional and each pair $P\subset I$, the equation
+$\lambda_b(q\prod_{i\in I\setminus P}u_i)=0$ is necessary for no change.
+Write $q$ with independent uniform coefficients on all products $u_i u_j$,
+$i\le j$. This gives the required uniform distribution even with redundant
+products. The largest nonzero pair in that equation is $P$. Repeated
+factors vanish, and adjoining the same disjoint set $I\setminus P$ preserves
+the order of pairs. Taking one equation for each distinct pair therefore gives independent equations.
+
+If there are $e$ distinct pairs, the $a$ sets are cliques of their graph.
+Every nonempty subgraph has a vertex of degree at most $\sqrt{2e}$ by edge counting.
+Discard isolated vertices, then delete minimum-degree vertices in order. Every clique here is specified by
+its first deleted vertex and a subset of its later neighbors, so
+$a\le2e\,2^{\sqrt{2e}}$. Since $a\ge r'/T$, we get $e=\Omega((\log n)^2)$.
+The conditional probability of no change is at most $2^{-\Omega((\log n)^2)}$.
+All these estimates are conditional on the current span, before the next
+draw. When requiring a fixed history of shrinking and unchanged steps,
+give a shrinking step the trivial probability bound one. Multiply the
+conditional bounds for unchanged steps while $F_3=B'$ persists.
+A union bound over the choices of shrinking steps and $B'$ costs at most
+$2^{L+r^2}$. With at least $L-r'T$ unchanged steps the failure probability remains
+$2^{-\Omega(K(\log n)^2)}$.
+
+\emph{The final rank and the size of the list.}
+Outside these failures, the kernel of $b\mapsto\lambda_b|_{\sq A}$
+on $B$ has dimension less than $r'$. By transposition the map
+$q\mapsto(\lambda_b(q))_{b\in B}$ on $\sq A$ has rank at least $r/2$.
+Its rank cannot decrease. To survive, $S$ requires every one of the
+next $L$ random signals $q$ to lie in the kernel of this latter map, since $bq$ is an
+available product for each $b\in B$. At each step this event has conditional probability
+at most $2^{-r/2}$, giving at most $2^{-Lr/2}$ in total. We used $16n+3L\le K$ steps. Pad with zeros.
+
+Every fixed nonempty $S$ therefore survives with probability at most
+$2^{-\Omega(K(\log n)^2)}$, counting also the earlier failures of
+the rank argument. The union bound gives the asserted estimate with
+$\log n$ in the exponent.
+
+Finally set $n'=\lfloor K/64\rfloor\ge n$. Embed each set of the list
+in the $n'$-cube by appending zero coordinates. On the embedded cube
+every $K$-operation prefix on $n'$ inputs restricts to a legal prefix
+on $n$ inputs, and restriction commutes with taking products. The
+embedded list therefore meets every such prefix on $n'$ inputs.
+Applying the estimate just proved to $n'$ and using
+$\log n'=\Theta(\log K)$ proves \eqref{eq:longlist}.
+\end{proof}
+
+The test in this theorem need only annihilate the available products.
+Requiring it also to detect a particular target cannot reduce the
+necessary list size. As with Proposition~\ref{prop:fixedlist}, the same
+bound holds on a nonempty domain, since a list supported there
+also works for all prefixes on the full cube by restriction. The argument counts individual checks, and
+the next subsection shows how many checks can share a small basis.
+
+\subsection{Parity coordinates and the cost of updating them}\label{subsec:paritycoordinates}
+
+A list of individual parity checks and a basis from which we may form
+new checks have different costs. To quantify the latter, let
+$V=\FF_2^{\{0,1\}^n}$ and define
+\[
+ d(\mathcal S)=\min\{d:\text{some linear }H:V\to\FF_2^d
+                     \text{ is injective on }\mathcal S\}.
+\]
+Each row of $H$ takes the parity of a set of truth table entries.
+Let $\mathcal G_s=\{g:\CB(g)\le s\}$ and let $\mathcal Q_s$ consist
+of the outputs of at most $s$ quadratic operations starting from
+$1,x_1,\ldots,x_n$, with a free final linear combination. A quadratic
+operation appends a polynomial of degree at most two in all available
+signals over $\FF_2$.
+
+\begin{lemma}[A single tensor evaluation]\label{lem:sketchcontraction}
+Let $\mathcal S$ be a nonempty set of Boolean functions on $n\ge1$
+bits. If $2^d>n|\mathcal S|^2$ and $K=\FF_{2^d}$, there are
+$\alpha_1,\ldots,\alpha_n\in K$ for which the contraction
+\begin{equation}\label{eq:sketchevaluation}
+ H_\alpha(g)=
+ \left\langle g,\bigotimes_{i=1}^n(1,\alpha_i)\right\rangle
+ =\sum_{x\in\{0,1\}^n}g(x)\prod_{i:x_i=1}\alpha_i
+\end{equation}
+is injective on $\mathcal S$. The contraction uses the field operations
+of $K$. In a fixed binary basis of $K$ it gives $d$ parity checks.
+\end{lemma}
+\begin{proof}
+Choose the $\alpha_i$ independently and uniformly. For $g\ne g'$ the
+difference of their evaluations is a nonzero multilinear polynomial
+in the parameters, since distinct inputs index distinct monomials.
+By the zero bound used in Proposition~\ref{prop:fixedlist}, it vanishes
+with probability at most $n/2^d$. A union bound on all pairs proves the
+claim. For fixed parameters the expression is linear over $\FF_2$ in $g$.
+\end{proof}
+
+Thus one rank-one tensor over the extension field suffices. Its parameters
+take $nd$ bits in a fixed field representation. This bounds the description
+length of the linear map without bounding the work of applying it.
+
+\begin{theorem}[Dimension of a faithful linear representation]\label{thm:sketchsize}
+For any polynomially bounded positive integer budget $s=s(n)$,
+\[
+ d(\mathcal G_s)=\Theta\big(s\log(n+s)\big),\qquad
+ d(\mathcal Q_s)=\Theta\big(s(n+s)^2\big).
+\]
+Both estimates hold if one prescribed function $f$ is adjoined to
+the corresponding set. The upper bounds can be realized by
+\eqref{eq:sketchevaluation}.
+\end{theorem}
+\begin{proof}
+Counting images and applying Lemma~\ref{lem:sketchcontraction} gives
+\[
+ \log|\mathcal S|\le d(\mathcal S)\le
+ \lceil 2\log|\mathcal S|+\log n\rceil+1
+\]
+for every nonempty $\mathcal S$.
+In a circuit of $s$ binary gates, each gate has at most
+$16(n+s+2)^2$ choices of predecessors and truth table. Allowing unused
+gates and choosing an output gives
+$|\mathcal G_s|\le(n+s+2)(16(n+s+2)^2)^s$.
+If $s<\sqrt n$, parities of $s+1$ inputs give
+$\binom n{s+1}\ge (n/(s+1))^{s+1}$ distinct outputs.
+
+For $s\ge\sqrt n$, let $q$ and $l$ be the largest powers of two at
+most $s/8$ and $(\log s)/2$, respectively. The $\log q+\log l$
+bits needed to address a $q$ by $l$ table fit among the inputs
+for large $n$, since $s$ is polynomially bounded. Compute all row
+and column indicators with at most $2q+2l$ gates by extending prefixes
+by one bit at a time. Compute all sums of subsets of the $l$ column
+indicators with at most $2^l$ more XOR gates, obtaining each new sum
+from a smaller one. For each row conjoin its indicator with the desired
+column sum and take the disjunction over rows. This realizes every
+table using at most $4q+2l+2^l\le s$ gates for large $s$. Hence
+$\log|\mathcal G_s|\ge ql=\Omega(s\log(n+s))$.
+
+For $\mathcal Q_s$, pad the sequence to $s$ operations and absorb the
+final linear output in the last operation. Since $u^2=u$ and the
+constant is available, the number of binary coefficients to specify
+the sequence is at most
+\[
+ \sum_{i=1}^s\left(1+\binom{n+i}{2}\right)=O\big(s(n+s)^2\big).
+\]
+One operation already gives all multilinear quadratics. For
+$2\le s\le n$, split the inputs into three disjoint groups $x,y,z$
+of size $k=\lfloor n/3\rfloor$, ignoring unused bits. Form
+$t=\min(s-1,k)$ arbitrary bilinear forms $g_i(x,y)$, then append
+$\sum_{i=1}^t z_i g_i$. The $tk^2$ coefficients of the resulting
+distinct squarefree monomials are independent choices.
+
+For $s>n$ let $q$ be the largest power of two at most $s/4$.
+Use three groups of $\log q$ bits and write $e_a,e'_b,e''_c$ for
+their word indicators. Spanning the indicators in each group costs
+at most $q-2$ operations. Indeed, for each prefix indicator $u$ and
+next bit $x_i$ we append $ux_i$, obtaining $u+ux_i$ in the span
+as well. For each $c$ append the bilinear form
+$\sum_{a,b}F(a,b,c)e_a e'_b$ and then sum the products of these
+forms with $e''_c$ in one last operation. Thus all $q^3$ entries
+of $F$ are arbitrary within $3(q-2)+q+1\le s$ operations.
+The lower estimates follow. Adjoining one target preserves all the
+orders proved above.
+\end{proof}
+
+In particular choose $H$ injective on $\mathcal Q_s\cup\{f\}$. For
+each prefix of $s-1$ operations let $A$ be the span of the available
+signals and let $A^{\langle2\rangle}$ be the span of their pairwise
+products. Since $A^{\langle2\rangle}\subseteq\mathcal Q_s$, we have
+simultaneously for every prefix
+\[
+ f\in A^{\langle2\rangle}\quad\Longleftrightarrow\quad
+ Hf\in H(A^{\langle2\rangle}).
+\]
+Whenever membership fails, a linear functional on the image space
+separates $Hf$ from the indicated subspace. Composing it with $H$
+gives a prefix-dependent parity check in the span of a fixed polynomial
+number of rows. The dimension estimate concerns faithful representation
+of the entire set of outputs. It does not lower-bound the minimum
+number of rows sufficient for a single target.
+
+\begin{proposition}[Updating individual signals]\label{prop:sketchupdate}
+Let $n\ge2$ and assign to each signal $u$ a vector $h(u)\in\FF_2^d$
+depending only on its truth table. Suppose one map $B$ satisfies
+\[
+ h(uv)=B(h(u),h(v))
+\]
+whenever the two signals can be computed together and multiplied within
+$s$ binary gates.
+\begin{enumerate}
+\item If $s\ge n$, $h$ is linear and the maps $z\mapsto B(z,h(x_i))$
+are linear, then the nonzero columns of $h$ are linearly independent.
+In particular, injectivity on $\mathcal G_s$ requires $d\ge 2^n$.
+\item Suppose $h$ is injective on $\mathcal G_s$ and every coordinate
+of $B(z,w)$ has degree at most $k$ in $z$ for fixed $w$.
+For $t=\min(n,\lfloor(s+1)/2\rfloor)\ge2$,
+\[
+ \sum_{j=0}^{\min(k,d)}\binom dj\ge2^t .
+\]
+This assertion does not require $h$ to be linear.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Let $e_a$ indicate the point $a$ of the cube. Its conjunction of
+$n$ literals takes $n-1$ binary gates, absorbing signs into gate
+tables. Write $L_i z=B(z,h(x_i))$. Then
+$L_i h(e_a)=a_i h(e_a)$. For any fixed $a$, composing $L_i$ when
+$a_i=1$ and $I+L_i$ when $a_i=0$ in coordinate order fixes $h(e_a)$
+and kills the other columns. Applying this composition to any linear
+relation proves the first assertion.
+
+For the second, let $u_a$ indicate a word $a$ on the first $t$ bits.
+Any two such indicators can be computed and multiplied within $2t-1$
+gates. For each $b$ choose a coordinate $j_b$ distinguishing $h(u_b)$
+from $h(0)$. The polynomial
+\[
+ z\longmapsto B(z,h(u_b))_{j_b}+h(0)_{j_b}
+\]
+takes value $[a=b]$ at $z=h(u_a)$. These $2^t$ polynomials are linearly
+independent as functions. Counting squarefree monomials gives the bound.
+\end{proof}
+
+Thus a linear summary with linear updates by input bits is equivalent
+to retaining a subset of the truth table followed by an injective linear
+map on those entries. Even for nonlinear summaries of polynomial
+dimension, a budget $s=\Omega(n)$ forces degree $\Omega(n/\log n)$
+in the second assertion, since the sum is at most $(d+1)^k$.
+These restrictions concern one update map applied to individual
+signals. An update using the preceding computation as additional state
+falls outside their hypotheses.
+
+\subsection{Simultaneous tests of affordable completions}\label{subsec:jointtest}
+The preceding representation can preserve the test in
+Theorem~\ref{thm:residual} without listing all its cube rows.
+Here the same parameters will work for every prefix and every
+affordable set of columns.
+
+\begin{proposition}[One linear map for all affordable sets]\label{prop:jointtest}
+Fix $n,\mathcal B,k,f$ and an integer $s\ge1$. There is a linear map
+$H$ on the image of $D=D_{\mathcal B,k}$ with
+$O(s\log(n+s))$ binary coordinates such that, for all $p(P)\le s$
+and sets $J$ of columns of weight at most $s-p(P)+1$,
+\begin{equation}\label{eq:compress}
+ Df\in\Span (E_P)_J\qquad\Longleftrightarrow\qquad
+ H Df\in\Span H(E_P)_J .
+\end{equation}
+On the original truth table, $HD$ can be expressed by at most
+$|\mathcal B|+1$ contractions with tensors of rank one across
+the blocks over a binary extension field, followed by a linear map.
+\end{proposition}
+\begin{proof}
+Write $g=\sum_S c_S(g)\prod_{i\in S}x_i$ and let $\nu(S)$ be the
+number of blocks meeting $S$. With variables $\alpha_i,z$ consider
+\[
+ F_g(z,\alpha)=\sum_S c_S(g)z^{\nu(S)}\prod_{i\in S}\alpha_i .
+\]
+Discard powers of $z$ below $k$. The result vanishes identically
+exactly on $\ker D$ by Lemma~\ref{lem:kernel}, so it factors linearly
+through $D$. Choose the parameters in a field of size greater than
+$2n(|\mathcal G_s|+1)^2$. The total degree is at most $2n$, and the
+union bound of Lemma~\ref{lem:sketchcontraction} gives an evaluation
+injective on $D(\mathcal G_s\cup\{f\})$. The field degree can be taken
+to be $O(s\log(n+s))$ by the counting bound in
+Theorem~\ref{thm:sketchsize}. Every sum of a subset of $(E_P)_J$
+belongs to $D(\mathcal G_s)$ by the step cost formula, including
+the zero sum. Equality after evaluation is therefore enough to
+prove equality before evaluation, which gives \eqref{eq:compress}.
+
+For fixed $\alpha$ the full polynomial in $z$ is obtained by
+contracting $g$ against
+\[
+ \bigotimes_{B\in\mathcal B}\left(
+ (1-z)e_{0_B}+z\bigotimes_{i\in B}(1+\alpha_i,\alpha_i)\right).
+\]
+Here $e_{0_B}$ denotes unit mass at the all-zero setting. On a monomial
+the factor for an untouched block sums to one. A touched block supplies
+$z$ times the corresponding product of $\alpha_i$. Interpolate in $z$
+at $|\mathcal B|+1$ distinct values, delete the small powers and evaluate
+at the chosen $z$. These operations are linear for fixed parameters.
+\end{proof}
+
+Each coordinate of $H$ extends to the entire space of cube vectors.
+A separating functional after compression thus gives a sum of cube
+rows. The proposition bounds how many binary coordinates must be
+retained. It gives neither a way of finding a good evaluation in
+polynomial time nor a cheap update rule for the contraction after
+a new multiplication.
+
+\section{A uniform criterion for P versus NP}\label{sec:uniform}
+
+Excluding polynomial-size circuits at all polynomial budgets would give
+a stronger conclusion than $\mathsf P\ne\mathsf{NP}$. For the latter
+question one can restrict attention to computations generated in
+polynomial time. There is an additional simplification. We can allow
+\emph{arbitrary length-dependent linear combinations} of a whole list
+of such computations. We need never find the coefficients. The reason
+is that linear dependence permits pruning a search for a satisfying
+assignment.
+
+\subsection{Searching with a basis of evaluations}
+Use the encoding of Section~\ref{sec:sat} with $q\ge2$ clauses, and
+write $x|\rho$ for a description obtained after a partial assignment
+$\rho$ of the variables. Use a fixed rule. Remove satisfied clauses,
+delete false literals and repeat a surviving literal in each short
+clause. If a clause becomes empty return a fixed contradictory pair of
+units padded to $q$ clauses. Otherwise fill the vacant positions with
+fixed tautologies. Always use $w(q)$ identifier bits. In particular
+\[
+ f_q(x|\rho)=1
+ \quad\Longleftrightarrow\quad
+ \rho\text{ extends to a satisfying assignment of }x .
+\]
+Compute each residual description from $x$ and $\rho$, so the padding
+plays no role in later restrictions.
+
+Let $\Phi$ assign a vector in $\FF_2^d$ to each $q$-clause description.
+Start with the empty assignment. In order of the $2^{w(q)}$ identifiers,
+extend each retained assignment by both possible values at the next
+identifier. Form a matrix with rows $\Phi(x|\rho)$ for these children.
+Scan the children in a fixed order. Retain a child precisely when its
+row is independent of the previously retained rows at this stage. At the end accept only if a retained
+assignment satisfies $x$. An empty set of rows can end the search
+with rejection.
+
+\begin{lemma}[Pruning and a local witness of failure]\label{lem:prune}
+If $f_q(y)=\lambda^\top\Phi(y)$ for every $y$ with one fixed
+$\lambda\in\FF_2^d$, this procedure decides $f_q$ without using
+$\lambda$. Correctness also holds on an individual input if
+the equality holds on all the residual descriptions queried there.
+The procedure uses at most $2\max(1,d)2^{w(q)}$ vector evaluations
+and polynomial additional work in $q+d$.
+
+For any $\Phi$, if the procedure rejects a satisfiable $x$, some
+single stage contains at most $d+1$ residual descriptions $y_i$ with
+\begin{equation}\label{eq:prunewitness}
+ \sum_i\Phi(y_i)=0,\qquad \sum_i f_q(y_i)=1 .
+\end{equation}
+Exactly one of these descriptions is satisfiable.
+\end{lemma}
+\begin{proof}
+The search cannot accept an unsatisfiable formula. Before pruning,
+extending both ways preserves the existence of an extendible assignment.
+If any child row evaluates to one under $\lambda$, some basis row
+must do so. This proves correctness by induction. The bound follows
+from keeping at most $d$ rows after each stage and using binary
+elimination.
+
+For the last assertion take the first stage at which the search
+loses all extendible assignments. A discarded extendible child has
+a row equal to a sum of retained rows, all belonging to children
+with no satisfying extension. This gives \eqref{eq:prunewitness},
+including when the discarded row is zero.
+\end{proof}
+
+\paragraph{A lost branch.}
+Consider two copies of $(X_0\lor X_0\lor X_0)$ on the two names
+$X_0,X_1$. At the first stage record the truth values $a,b$ of a
+child for $X_1=0,1$ respectively. Two possible sets of coordinates
+give the following rows.
+\[
+\begin{array}{cccc}
+ \toprule
+ X_0 & (a,b) & (1,a+b) & (1,a,b,ab)\\
+ \midrule
+ 0&(0,0)&(1,0)&(1,0,0,0)\\
+ 1&(1,1)&(1,0)&(1,1,1,1)\\
+ \bottomrule
+\end{array}
+\]
+With the first coordinates the search keeps the first child only,
+losing the satisfying branch. The sum of the two rows detects this
+failure. With the second coordinates the children are independent
+and $a+b+ab$ gives the correct answer. At the last stage take $a$
+to be the value of the complete assignment and $b=0$. This example
+uses a two-entry truth table. Listing all extensions at earlier
+stages of a general search would take exponential time.
+
+The proof of Lemma~\ref{lem:prune} also allows different coordinates
+and coefficients at different stages, provided one linear functional
+works simultaneously for all children at the stage in question.
+
+\subsection{One list at each length and time bound}
+For definiteness fix a standard deterministic machine model and binary
+program encoding. For integers $c\ge1$ and $q\ge2$ set $m=4q$,
+$N=N_m$. Enumerate all programs of length at most
+$\lfloor c\log N\rfloor$. Run each on $1^m$ for at most $N^c$ steps.
+Read its output as a list of acyclic binary circuits on $N$ bits,
+discarding malformed outputs. Use an explicit gate list encoding
+with a nonempty description for each circuit. Include a zero circuit.
+Denote the resulting list by $\mathcal L_{c,q}$. For fixed $c$ its
+total length and construction time are polynomial in $q$. It contains
+the output of every fixed polynomial-time circuit generator for all
+large $q$ once $c$ is sufficiently large for that generator.
+
+Take the clause partition and $k=3$ in Theorem~\ref{thm:guard} with
+a fixed choice of three guard signs. For a $q$-clause description $y$
+write $Q_y$ for the resulting eight-point cube in $N$ bits. Define
+\begin{equation}\label{eq:uniformmap}
+ \Phi_{c,q}(y)=\left(\sum_{z\in Q_y}g(z)\right)_{g\in\mathcal L_{c,q}}.
+\end{equation}
+Write $d_{c,q}$ for its number of coordinates. The same sum for
+$f_{4q}$ equals $f_q(y)$. At each fixed $c$ these feature vectors
+are computable in polynomial time. A program is given the length only.
+It does not see the particular formula in the search.
+
+\begin{theorem}[Uniform separation criterion]\label{thm:uniform}
+The following statements are equivalent.
+\begin{enumerate}
+\item $\mathsf P\ne\mathsf{NP}$.
+\item For every fixed $c\ge1$ and arbitrarily large $q$, there is a
+satisfiable $q$-clause description rejected by the basis search with
+$\Phi_{c,q}$.
+\item For every fixed $c\ge1$ and arbitrarily large $q$, a sum of at
+most $d_{c,q}+1$ of the rows $Q_y$ vanishes on \emph{every} circuit
+in $\mathcal L_{c,q}$ and is one on $f_{4q}$.
+\item For every fixed $c\ge1$ and arbitrarily large $q$, the function
+$f_q$ lies outside the binary span of the coordinate functions
+of $\Phi_{c,q}$.
+\end{enumerate}
+In the second statement a formula and one satisfying assignment
+certify rejection in deterministic polynomial time for fixed $c$.
+In the third statement the rows may all be taken from one stage of
+one search at the lengths provided by the second statement.
+\end{theorem}
+\begin{proof}
+If the second statement fails for some $c$, the basis search solves
+every sufficiently large length in polynomial time. It is sound on
+all no inputs because it verifies assignments. The finitely many
+other lengths can be hardwired. The encoding is $\mathsf{NP}$-complete
+by the standard completeness of 3-SAT \cite[Section~2.3]{AB}.
+Indeed, relabel the at most $3r$ variables of an ordinary $r$-clause
+formula consecutively and pad to $3r$ clauses with tautologies, so
+all names fit. Repeat literals in short nonempty clauses and handle
+an empty clause or an empty conjunction separately. Membership follows
+by checking an assignment. This proves the first implication.
+Lemma~\ref{lem:prune} proves the second implication by summing the
+associated rows of \eqref{eq:uniformmap}. A functional vanishing on the
+entire list vanishes on its span, proving the third implication.
+
+Finally if $\mathsf P=\mathsf{NP}$, a fixed polynomial-time decision
+algorithm for the encoded language gives a polynomial-time generator
+of circuits for $f_m$. For example, generate the consecutive
+configuration layers of a polynomial-time one-tape computation,
+with constant-size local transition circuits. The generator occurs
+in the list for a fixed sufficiently large $c$ and every sufficiently
+large $q$. Its coordinate in \eqref{eq:uniformmap} is $f_q$ itself,
+contradicting the fourth statement. The certificate assertion follows
+by evaluating the assignment and replaying the deterministic search.
+It does not require certifying unsatisfiability of any residual.
+\end{proof}
+
+This is a uniform criterion. At a given length the single sum of
+rows in the third statement can annihilate exponentially many linear
+combinations of listed signals. An arbitrary polynomial-size circuit
+need not have a short program that prints it in the allotted time.
+The theorem makes no such assumption.
+
+\subsection{Errors in a linear combination}
+The uniform criterion also admits a variant of
+Theorem~\ref{thm:adderrors} that uses no volume hypothesis.
+
+\begin{corollary}[Uniform generation with unknown coefficients]\label{cor:uniformnoise}
+Suppose a polynomial-time algorithm on $1^{4q}$ prints a list of
+circuits $g_1,\ldots,g_l$ on $N=N_{4q}$ bits. Suppose that for
+every sufficiently large $q$ there are coefficients $\lambda_i$,
+a polynomial $u$ of degree $O(\log N)$ over $\FF_2$, and a function
+$v$ of weight $N^{O(1)}$ such that
+\[
+ f_{4q}=\sum_{i=1}^l\lambda_i g_i+u+v .
+\]
+Then $\mathsf P=\mathsf{NP}$. No uniformity is required of
+$\lambda_i,u,v$. Conversely, if $\mathsf P=\mathsf{NP}$ such a list
+exists with one member and no errors.
+\end{corollary}
+\begin{proof}
+Fix integer bounds $k-1=\lceil A\log N\rceil$ on the degree and
+$N^B$ on the weight for appropriate fixed positive integers $A,B$.
+Take the first $N^B+1$ disjoint embeddings in Lemma~\ref{lem:switches}
+in lexicographic order of their indices. There are enough since
+$T=\Omega(N)$ at $m=4q$ and $k=O(\log N)$. Concatenate the vectors
+\[
+ \left(\sum_t g_i(\iota_z(y,t))\right)_{1\le i\le l}
+\]
+over all these indices $z$. This takes polynomial time, including
+the $2^k$ evaluations per sum. One embedding avoids the support of
+$v$ simultaneously for every $y$. In that part of the vector,
+combination with the unknown coefficients gives $f_q(y)$ since
+the sum cancels $u$. Thus $f_q$ is in the span of the concatenated
+coordinates. Lemma~\ref{lem:prune} gives a uniform polynomial-time
+decision procedure. The converse follows from the circuit generator
+used in Theorem~\ref{thm:uniform}.
+\end{proof}
+
+The search criterion isolates what remains to prove. One must produce
+a loss of all extendible assignments for each fixed time exponent on
+arbitrarily large lengths, or otherwise prove the common separation
+of the listed signals. The size of the list alone cannot force a loss.
+A one-coordinate list containing the target would always suffice.
+
+\subsection{How small can a common check be?}\label{subsec:residue}
+The size bound on the check in Theorem~\ref{thm:uniform} depends on
+$c$. This dependence cannot be removed by choosing the checks more
+carefully. In fact, simple computations of remainders suffice to
+rule out any one prescribed polynomial bound across all exponents.
+
+\begin{proposition}[Independence on small sets]\label{prop:residue}
+For every fixed integer $a\ge1$ there is a fixed $c$ such that, for
+all sufficiently large $q$, every set of at most $N^a$ distinct
+$q$-clause descriptions has linearly independent rows of $\Phi_{c,q}$,
+where $N=N_{4q}$. In particular a common check as in
+Theorem~\ref{thm:uniform} requires more than $N^a$ distinct cubes for
+this $c$, if it exists. A loss of all extendible assignments requires
+more than $N^a$ distinct residual descriptions at that stage.
+\end{proposition}
+\begin{proof}
+Put $R=N^a$, $n=N_q$ and $b=2nR+2$. Regard descriptions as nonnegative
+integers less than $2^n$. Consider the functions
+\[
+ h_{j,r}(y)=[\,y\bmod j=r\,],\qquad 2\le j\le b,\quad 0\le r<j.
+\]
+All of them occur as coordinates in \eqref{eq:uniformmap} once $c$
+is large enough. Indeed one program prints the whole list of circuits
+that extract the $n$ payload bits, test the residue and conjoin the
+result with the indicator that the three guard signs are zero. Exactly
+one setting of the guard signs contributes to the cube sum. For each
+modulus one may keep a vector of $j$ indicators of successive residues,
+starting at residue zero. For an incoming bit $e$ the transition is
+$i\mapsto(2i+e)\bmod j$. Conjunctions with the bit or its complement
+and disjunctions into the new positions implement the update with
+$O(j)$ gates. Even printing each circuit separately takes polynomial
+time in $N$ for fixed $a$.
+
+Let $S$ have at most $R$ distinct members. For any $y\in S$,
+\[
+ 1\le A_y=\prod_{y'\in S\setminus\{y\}} |y-y'| < 2^{nR}.
+\]
+Some $j\le b$ fails to divide $A_y$. Indeed,
+$\operatorname{lcm}(1,\ldots,b)\ge 2^b/(b+1)>2^{nR}$ for large $q$.
+To see the first bound, every $\binom bi$ divides this least common
+multiple. For each prime $p$ its exponent in the binomial coefficient
+is the sum over $p^h\le b$, $h\ge1$, of
+\[
+ \left\lfloor b/p^h\right\rfloor-\left\lfloor i/p^h\right\rfloor
+       -\left\lfloor (b-i)/p^h\right\rfloor ,
+\]
+by counting multiples in the three factorials. Each term is zero or
+one. The largest binomial coefficient is at least $2^b/(b+1)$.
+For the chosen $j$ no other member has residue $y\bmod j$. Thus one
+coordinate isolates $y$ on $S$. The restricted matrix contains an
+identity matrix, giving row independence. In a failed search remove
+pairs of equal descriptions from \eqref{eq:prunewitness}. The odd
+target sum leaves a nonempty relation, proving the final assertion.
+\end{proof}
+
+In particular no loss can occur in the first $\lfloor a\log N\rfloor$
+branching stages for this $c$, since stage $i$ has at most $2^i$
+children. The proposition gives a necessary size for an obstruction.
+It does not establish that a larger obstruction exists.
+
 \section{Conclusions and open problems}\label{sec:outlook}
 
 For a common label, the cut inequalities determine the asymptotic cost. For
@@ -3200,10 +6031,20 @@ must be recovered in several subtrees. Conditioning on the observations of the
 descendants at each node gives the exact rate.
 
 For 3-SAT each site holds one bit of the formula description. On the two
-restrictions of Section~\ref{sec:sat}, the least entropy over balanced cuts gives
+restrictions used in Theorem~\ref{thm:sat}, the least entropy over balanced cuts gives
 the logarithm of the minimum rectangle cover size. The resulting bound $\Gamma$
 has the same order as the logarithm of the minimum DNNF size for each predicate.
 Decomposability enters in passing from a small circuit to a small cover.
+
+We compared three ways of accounting for a shared gate. Covering cuts in
+the space of functions gives the exact gate count, but its fractional
+relaxation costs at most $8n+1$ on every $n$-bit function
+(Theorem~\ref{thm:fracrules}). Recording all intermediate values in
+one linear space gives a dimension that agrees with circuit size up to
+polynomial bounds. The weighted paths of Section~\ref{sec:ordered}
+retain the actual gate count while allowing a test for the remaining
+cost after a prefix. In each description the cost of generating a
+value is paid only once.
 
 \paragraph{Applying the bounds to another problem.}
 Choose the input coordinates and the operations whose cost is to be bounded.
@@ -3215,6 +6056,14 @@ complexity of the rectangles supplied by the model. With arbitrary local
 relations, even a very expensive test on data available at one site has no
 wire cost. None of the Euclidean hypotheses in Sections~\ref{sec:geometry}
 and~\ref{sec:planar} enters the DNNF argument.
+
+For a partial function on $\Omega$, Theorem~\ref{thm:gatespace} measures
+the least dimension over all extensions to the full cube. It is important
+to choose the certificate to match the question. For a prescribed
+space use Theorem~\ref{thm:spacecheck}. For a specified sequence of
+operations use Theorem~\ref{thm:affinehulls}. The shift in
+Proposition~\ref{prop:shift} explains why a single check may fail in
+the first setting even though it suffices in the second.
 
 \paragraph{Simultaneous pair demands.}
 In the five-site example of Proposition~\ref{prop:spindle}, the lower bound on the
@@ -3241,24 +6090,118 @@ $k-1$ edges.
 
 
 \paragraph{Unrestricted circuits.}
-For the encoding in Section~\ref{sec:sat}, membership in $\mathsf{NP}$ follows
-by guessing an assignment and checking the clauses. A superpolynomial
-lower bound against unrestricted Boolean circuits would therefore imply
-$\mathsf P\ne\mathsf{NP}$, since polynomial time gives polynomial-size
-circuits. This is a stronger goal than excluding a polynomial-time algorithm.
-A uniform algorithm may impose constraints on a family of circuits that
-are absent from a separate minimization at each length.
+By Theorems~\ref{thm:agreement} and~\ref{thm:perms}, even complete
+agreement on the indicated families of subcubes is consistent with
+polynomial size. Theorem~\ref{thm:witnessing} also permits high rank at
+every balanced witnessing gate on most true inputs. The question on the
+whole cube has a precise form. For the encoding of Section~\ref{sec:sat},
+put $s=\lfloor N\log N\rfloor$. Are there arbitrarily large $m$ for which
+\begin{equation}\label{eq:opengoal}
+ H_0(v,f_m)\cap H_1(v,f_m)\ne\varnothing
+ \quad\text{for every sequence of $s-1$ quadratic operations}?
+\end{equation}
+Equivalently, for every sequence can one find an odd number of satisfiable
+descriptions and an odd number of unsatisfiable descriptions with equal
+sums of the matrices in \eqref{eq:liftvector}? The sets may depend on the
+sequence. One possible approach is to choose a basis of evaluations
+as in Section~\ref{subsec:last} and force a disagreement with linear
+interpolation. Theorem~\ref{thm:longlist} shows that a prescribed list of
+individual checks would need at least $2^{\Omega(N(\log N)^3)}$ members.
 
-Theorem~\ref{thm:agreement} rules out an inference from the two restrictions
-alone. A question for unrestricted circuits is whether one can bound the
-cost of satisfying many restrictions \emph{with the same gates}. For example,
-can one find a family of subcubes on which the required context matrices
-cannot all arise from a single small circuit? Such an argument must use more
-than agreement on polynomially many coordinate subcubes on each of which
-one polarity has affine support. The application of Theorem~\ref{thm:witnessing}
-shows that even a large rank at every balanced witnessing gate on most
-true inputs of one subcube is compatible with small size. We have no bound on the joint cost
-that would resolve this question.
+Proposition~\ref{prop:gsdegree} gives the intersection for all
+$s\le N-w-3$. To see what remains at the higher budget, take
+$k=3\lfloor w/3\rfloor$ and append the fixed circuit for $g_{m,k}$ from
+Theorem~\ref{thm:namecircuit} to an arbitrary prefix. Let $W$ be the
+span of all pairwise products of the enlarged list of signals, including
+the constant one. Since $g_{m,k}\in W$,
+\[
+ f_m\notin W \quad\Longleftrightarrow\quad e_{m,k}\notin W .
+\]
+This exclusion for every original prefix would suffice for
+\eqref{eq:opengoal}. A separating check must have odd parity on
+satisfiable descriptions using more than $k$ names. It must annihilate
+even the products between old signals and newly appended signals.
+Corollary~\ref{cor:topagreement} shows why high-degree tests alone miss
+this residual, and \eqref{eq:residualcost} shows why its lower degrees
+still matter.
+
+An affirmative answer would give
+$\CB(f_m)>\lfloor N\log N\rfloor$ for infinitely many $m$ by
+Theorems~\ref{thm:gatespace} and~\ref{thm:affinehulls}. For a
+superpolynomial bound the corresponding statement is that for each
+positive integer $c$ there are arbitrarily large $m$ for which
+\eqref{eq:opengoal} holds with $s=N^c$. This statement is equivalent
+to the encoded language lying outside $\mathsf{P/poly}$, since $r$ and
+$\CB$ are polynomially related and invalid lengths can be rejected
+by a constant. The language belongs to $\mathsf{NP}$ by guessing
+an assignment and checking the clauses. Since polynomial time gives
+polynomial-size circuits \cite[Theorem~1.1]{circuit}, the full statement would imply
+$\mathsf P\ne\mathsf{NP}$. Excluding a polynomial-size nonuniform
+family is a stronger objective than excluding a polynomial-time algorithm.
+Both the intermediate question and the full statement remain open.
+
+\paragraph{The corresponding question with actual gate costs.}
+Take clause blocks and order three. For a prefix $P$ write $w(J)$
+for the sum of the weights of a set of columns. For a fixed integer
+$c\ge1$ put $s=N^c$. Consider the following statement for arbitrarily
+large $m$.
+\begin{equation}\label{eq:openordered}
+\begin{split}
+ &\text{For every $P$ with $p(P)\le s$ and every $J$ with $w(J)\le s-p(P)+1$,}\\
+ &\text{there is a sum of at most $|J|+1$ cube rows vanishing on $(E_P)_J$}\\
+ &\text{and taking the value one on $Df_m$.}
+\end{split}
+\end{equation}
+Theorems~\ref{thm:residual} and~\ref{thm:guard} give a direct
+comparison for $m=4q$ sufficiently large,
+\[
+ \frac{\CB(f_q)+1}{8}-1
+ \ \le\ \min_P\{p(P)+\max(0,\tau_P(f_m)-1)\}
+ \ \le\ \CB(f_m).
+\]
+Thus \eqref{eq:openordered} for every fixed $c$ is equivalent to
+the encoded language lying outside $\mathsf{P/poly}$.
+This equivalence requires no volume hypothesis. For any particular
+$P,J$ a successful test uses at most $8(|J|+1)$ input descriptions.
+The collection can vary with both $P$ and $J$.
+
+Under (LD), Corollary~\ref{cor:robustprefix} proves the same statement
+at $s=\lfloor c_0 N(\log N)^\sigma\rfloor$ for a sufficiently small
+constant $c_0>0$ and all large $m$. This does not answer
+\eqref{eq:opengoal}, which allows dense combinations for free.
+A next quantitative question is whether \eqref{eq:openordered}
+holds at $s=\lfloor N^{1+\eta}\rfloor$ for some fixed $\eta>0$.
+Even this would establish only one exponent.
+
+The two obstacles have different quantifiers.
+Corollary~\ref{cor:shifteddistance} gives short checks for most
+translations of each fixed prefix. Theorem~\ref{thm:shearsat} reduces
+the exceptional fraction to $2^{-\Omega(N^2)}$ for affine shears in
+the model with free affine combinations. Even a product of literals
+can have that property. A computation chosen for the target might
+still lie among the exceptions. Proposition~\ref{prop:jointtest}
+preserves all the necessary linear tests in a common space, but
+Proposition~\ref{prop:sketchupdate} prevents certain simple rules
+for updating the coordinates of a single signal. A useful next step
+would be to bound, after adding a gate, the change in the set of
+affordable sums across \emph{all} the earlier signals. Such a bound
+must account for the possibility of reusing the new signal in many
+different products.
+
+\paragraph{A uniform alternative.}
+Theorem~\ref{thm:uniform} replaces the quantification over all
+nonuniform circuits by one polynomially generated list for each
+fixed time exponent. It also replaces a separate check for each
+candidate by a single check against the span of the entire list.
+The common check can be sought inside a search on one satisfiable
+formula. At the first failed stage a satisfiable child is dependent
+on retained children having no satisfying extensions. A proof that
+this occurs for every fixed exponent at arbitrarily large lengths
+would separate $\mathsf P$ and $\mathsf{NP}$ without an unrestricted
+nonuniform lower bound. Proposition~\ref{prop:residue} shows
+that the number of distinct residual descriptions at that stage
+must exceed any prescribed polynomial if the exponent is chosen
+large enough. The common test depends essentially on the time bound.
 
 \paragraph{The role of auxiliary variables.}
 There is a further test for any proposed extension of the method. Suppose
@@ -3299,8 +6242,41 @@ includes independent checks of the four-site region, the encoded formulas
 and the arithmetic reductions. The script \texttt{verify\_btg\_extensions.py} checks the coset,
 approximation and circuit examples, including the substitution bound
 of Proposition~\ref{prop:repeat} and the conditioning argument of
-Proposition~\ref{prop:pieces} on three inputs. The proofs are
+Proposition~\ref{prop:pieces} on three inputs.
+
+The script \texttt{verify\_shared\_gates.py} compares $r$ with exact
+binary gate counts for all 256 functions of three inputs. It checks
+\eqref{eq:extension} on all 6,560 functions on nonempty subsets of
+the three-bit cube and \eqref{eq:affinecost} on all 51 nonempty affine
+supports there. It tests the affine intersection criterion in 13,312
+cases. It also checks the shift, the matching labels, the
+fractional cover and the finite field calculation in
+Proposition~\ref{prop:fixedlist} on small examples. The proofs are
 independent of these computations.
+
+The script \texttt{verify\_computation.py} enumerates three-input
+circuits and compares the path and difference costs with their
+truth tables. It tests guard clauses with one or several varying bits,
+the parity identity with a complemented answer, and all $16$ and
+$65{,}536$ lists for $L=2,4$ respectively in
+Lemma~\ref{lem:collision}. It also tests basis pruning and the
+dependence at a failed stage in Lemma~\ref{lem:prune}.
+On all $4{,}096$ ordered pairs of three-slot clauses on two names,
+the four coordinates of the example give no errors. The two
+coordinates lose $169$ satisfiable descriptions, each with a
+two-row witness. The script also tests the isolating coordinates
+of Proposition~\ref{prop:residue} on small sets. These are finite
+checks. They do not verify
+the external asymptotic estimate \eqref{eq:LD}.
+
+The script \texttt{verify\_sat\_parity.py} checks both polarities on
+all $2^{18}$ two-clause descriptions with four possible names. Both
+have degree 15. It tests Lemma~\ref{lem:completion} on 276 sets of
+assignments, compares $5{,}026$ tuples of masks with direct injection
+counts and verifies the degree-38 coefficient of the four-clause example
+in Section~\ref{subsec:omitted} after sign cancellation. In a finite
+test of the argument in Theorem~\ref{thm:shearsat}, exactly two of
+$32{,}768$ affine maps give graph indicators in the chosen space.
 
 \clearpage
 \appendix
@@ -3445,10 +6421,17 @@ Lemma~\ref{lem:star} realizes the resulting convex combination.
 \bookmarksetup{startatroot}
 \begin{thebibliography}{99}
 \raggedright
+\bibitem{AB}
+S. Arora and B. Barak.
+\href{https://theory.cs.princeton.edu/complexity/NPchap.pdf}{NP and NP completeness}.
+In \emph{Computational Complexity: A Modern Approach}, online draft,
+Chapter~2, Sections~2.3 and 2.6.
 \bibitem{AO}
 N. Alon and A. Orlitsky.
 \doi{10.1109/18.532875}{Source coding and graph entropies}.
 \emph{IEEE Transactions on Information Theory} \textbf{42} (1996), 1329--1339.
+\bibitem{batcher}K. E. Batcher. \doi{10.1145/1468075.1468121}{Sorting networks and their applications}.
+
 \bibitem{Behrend}
 F. A. Behrend.
 \doi{10.1073/pnas.32.12.331}{On sets of integers which contain no three terms in arithmetical progression}.
@@ -3491,6 +6474,9 @@ and Appendix~Q.3.
 Clay Mathematics Institute.
 \href{https://www.claymath.org/millennium/p-vs-np/}{P vs NP}.
 Millennium Prize Problems.
+\bibitem{circuit}Cornell CS 6810. \href{https://courses.cs.cornell.edu/cs6810/2021fa/lec9.pdf}{Theory of Computing, Lecture 9},
+Fall 2021, Theorem 1.1.
+
 \bibitem{DM}
 A. de Colnet and S. Mengel.
 Characterizing Tseitin-formulas with short regular resolution refutations.
@@ -3507,6 +6493,7 @@ M. X. Goemans and D. J. Bertsimas.
 M. Karchmer, E. Kushilevitz and N. Nisan.
 \doi{10.1137/S0895480192238482}{Fractional covers and communication complexity}.
 \emph{SIAM Journal on Discrete Mathematics} \textbf{8}(1) (1995), 76--92.
+\newpage
 \bibitem{Kashyap}
 N. Kashyap.
 \href{https://ece.iisc.ac.in/~nkashyap/Papers/trellis_np_hard.pdf}{The \textquotedblleft art of trellis decoding\textquotedblright{} is NP-hard}.
@@ -3515,6 +6502,14 @@ Equation~(1).
 J. Körner.
 Coding of an information source having ambiguous alphabet and the entropy of graphs.
 In \emph{Transactions of the Sixth Prague Conference on Information Theory}, Academia, Prague, 1973, 411--425.
+\bibitem{Liu}
+Y. Liu.
+\href{https://hexagonmath.org/pdf/2612.03277v1}{Time and finite control for 3-SAT on multitape Turing machines}.
+Hexagon preprint, December 2026, Lemma~2.1 and p.~2.
+\bibitem{Oliveira}
+I. C. Oliveira.
+\href{https://dcs.warwick.ac.uk/~igorcarb/documents/papers/approximation-method-fusion-note.pdf}{Notes on the method of approximations and the emergence of the fusion method}.
+Manuscript, August 31, 2018, Section~2.4.
 \bibitem{ETG}
 OpenAI.
 \href{https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf}{Euclidean geometry in the asymptotic spectrum of tensors}.
@@ -3523,10 +6518,18 @@ OpenAI Math Release preprint, November 24, 2026 edition.
 OpenAI.
 \href{https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf}{Arithmetic tensor geometry}.
 OpenAI Math Release preprint, December 11, 2026 edition. Theorem 1.1.
+\bibitem{Nine}
+OpenAI.
+\href{https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/build/obstruction.tex}{The matrix multiplication exponent is nine fourths}.
+OpenAI Math Release preprint, November 24, 2026 edition, Theorem~2.2.
 \bibitem{Strassen}
 V. Strassen.
 The asymptotic spectrum of tensors.
 \emph{Journal für die reine und angewandte Mathematik} \textbf{384} (1988), 102--152.
+\bibitem{VV}
+L. G. Valiant and V. V. Vazirani.
+\doi{10.1016/0304-3975(86)90135-0}{NP is as easy as detecting unique solutions}.
+\emph{Theoretical Computer Science} \textbf{47} (1986), 85--93.
 \bibitem{Vrana}
 P. Vrana.
 Probabilistic refinement of the asymptotic spectrum of graphs.
@@ -3535,10 +6538,18 @@ Probabilistic refinement of the asymptotic spectrum of graphs.
 P. Vrana and M. Christandl.
 \doi{10.1007/s00220-017-2861-6}{Entanglement distillation from Greenberger--Horne--Zeilinger shares}.
 \emph{Communications in Mathematical Physics} \textbf{352} (2017), 621--627. \arx{1603.03964}.
+\bibitem{Weis}
+D. Weis.
+\href{https://github.com/danielweis/list-distinctness-circuits}{The list-distinctness theorem behind $\omega=9/4$ implies superlinear Boolean circuit lower bounds}.
+November 2026.
 \bibitem{WZ}
 A. Wigderson and J. Zuiddam.
 \href{https://www.math.ias.edu/~avi/PUBLICATIONS/Wigderson_Zuiddam_Final_2025.pdf}{Asymptotic spectra: Theory, applications and extensions}.
 Survey manuscript, 2025, Theorem 4.16.
+\bibitem{Yianni}
+T. Yianni and S. Allahyar.
+A $(17/7-o(1))n$ circuit lower bound for binary-encoded 3-SAT.
+Preprint, 2026. \arx{2611.30887v1}.
 \bibitem{Zuiddam}
 J. Zuiddam.
 The asymptotic spectrum of graphs and the Shannon capacity.
